@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>운명의 카드 던전</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  /* 횃불이 켜진 돌 던전: 따뜻한 무채색 + 호박색 강조 하나 */
+  :root {
+    --bg-deep: #12110f;
+    --bg: #161513;
+    --surface: #1c1a18;
+    --raised: #262421;
+    --raised-2: #2f2c28;
+    --line: rgba(239,233,222,.08);
+    --line-strong: rgba(239,233,222,.16);
+    --text: #efe9de;
+    --text-2: #aaa398;
+    --muted: #8a847a;
+    --accent: #d9a54a;
+    --accent-ink: #1a1408;
+    --hp: #d0564f;
+    --block: #7fa6d6;
+    --pos: #4cc38a;
+    --neg: #e5484d;
+    --t-attack: #c95d53;
+    --t-defense: #6f9bd3;
+    --t-status: #7fae66;
+    --t-buff: #d49441;
+    --t-special: #4fa99c;
+    --ease: cubic-bezier(.22,1,.36,1);
+    --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
+    --sans: "Noto Sans KR", "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    display: flex; justify-content: center; align-items: flex-start;
+    min-height: 100vh; padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+  #game {
+    width: 100%; max-width: 960px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden; position: relative;
+  }
+  .hidden { display: none !important; }
+  b { font-weight: 500; color: var(--text); }
+  b.up { color: var(--pos); } b.down { color: var(--neg); }
+  .ic { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: middle; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- 상단: 던전 층 표시 ---------- */
+  #topbar {
+    height: 56px; padding: 0 24px; gap: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 16px; font-weight: 600; white-space: nowrap; }
+  .brand .ic { color: var(--accent); width: 18px; height: 18px; }
+  .depth { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .depth li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .depth li + li::before { content: ''; width: 12px; height: 1px; background: var(--line-strong); margin: 0 4px 0 6px; }
+  .depth .node { width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--muted); }
+  .depth .done { color: var(--text-2); }
+  .depth .done .node { background: var(--text-2); border-color: var(--text-2); }
+  .depth .now { color: var(--text); }
+  .depth .now .node { background: var(--accent); border-color: var(--accent); }
+  .depth .now .room { color: var(--text-2); }
+  #timer { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
+
+  /* ---------- 공통 화면 ---------- */
+  .screen { padding: 48px 32px; }
+  .screen.center { text-align: center; }
+  .screen h2 { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.2; margin: 8px 0 12px; }
+  .screen p { color: var(--text-2); line-height: 1.7; margin: 0 auto; max-width: 560px; }
+  .eyebrow { font-size: 13px; color: var(--accent); margin: 0; }
+  .btn {
+    font: inherit; font-size: 15px; font-weight: 500;
+    height: 44px; padding: 0 20px; border-radius: 10px; cursor: pointer;
+    border: 1px solid transparent; color: var(--accent-ink); background: var(--accent);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+    transition: background-color 160ms var(--ease), transform 160ms var(--ease), opacity 160ms var(--ease);
+  }
+  .btn:hover { background: #e3b45f; }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn:focus-visible, .pile:focus-visible, .rest-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.ghost { background: var(--raised); color: var(--text); border-color: var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+  .btn.ghost:hover { background: var(--raised-2); }
+  .btn.small { height: 32px; font-size: 13px; padding: 0 12px; border-radius: 8px; }
+  kbd {
+    font-family: var(--sans); font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 4px;
+    border: 1px solid var(--line-strong); border-bottom-width: 2px; background: var(--raised); color: var(--text-2);
+  }
+
+  /* 시작 화면 */
+  .start { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 56px 48px; }
+  .start h2 { font-size: 40px; margin: 8px 0 16px; }
+  .start .lede { margin: 0; max-width: 440px; }
+  .rules { margin: 24px 0 32px; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 460px; }
+  .rules li { position: relative; padding-left: 16px; color: var(--text-2); font-size: 14px; }
+  .rules li::before { content: ''; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 1px; background: var(--muted); }
+  .start-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .keys { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+  .start-preview { position: relative; height: 260px; }
+  .start-preview .card { position: absolute; left: 50%; top: 40px; }
+  .start-preview .card:nth-child(1) { transform: translateX(-150%) rotate(-10deg) translateY(16px); }
+  .start-preview .card:nth-child(2) { transform: translateX(-50%); z-index: 2; }
+  .start-preview .card:nth-child(3) { transform: translateX(50%) rotate(10deg) translateY(16px); }
+
+  /* ---------- 전투 무대 (이 화면의 주인공) ---------- */
+  #battle { padding: 20px 24px 24px; position: relative; }
+  .arena {
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 16px;
+    min-height: 340px; padding: 16px 16px 12px; border-radius: 14px; border: 1px solid var(--line);
+    background: #191714;
+    transition: box-shadow 160ms var(--ease);
+  }
+  .arena-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; image-rendering: pixelated; z-index: 0; }
+  .arena.rewind { animation: rewindFlash .45s var(--ease); }
+  @keyframes rewindFlash { 30% { filter: grayscale(.7) brightness(.85); } }
+  #hand.rewind .card { animation: rewindIn .35s var(--ease) both; }
+  @keyframes rewindIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+  .fighter { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; z-index: 1; }
+  .f-label { font-size: 12px; color: var(--text-2); min-height: 16px; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+  .f-name { text-shadow: 0 1px 2px #000, 0 0 8px #000; }
+  .f-label.elite { color: var(--accent); }
+  .f-label.boss { color: #b59ad8; }
+  .f-name { font-family: var(--serif); font-size: 18px; font-weight: 500; min-height: 24px; }
+
+  .knight-wrap { position: relative; width: 150px; height: 186px; }
+  #knight { width: 100%; height: 100%; overflow: visible; animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+  #k-sword { transform-origin: 17.5px 15.5px; }
+  #k-shield { transform-origin: 10.5px 22px; }
+
+  .enemy-body { position: relative; width: 220px; height: 200px; display: flex; align-items: flex-end; justify-content: center; }
+  .enemy-sprite { width: 176px; height: 176px; user-select: none; animation: bob 3.6s ease-in-out infinite; }
+  .enemy-sprite.elite { width: 196px; height: 196px; }
+  .enemy-sprite.boss { width: 220px; height: 220px; }
+  .enemy-sprite svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+  .hp-row { display: flex; align-items: center; gap: 8px; justify-content: center; width: 100%; }
+  .bar { width: 168px; max-width: 60%; height: 8px; border-radius: 4px; background: var(--raised-2); overflow: hidden; }
+  .bar > .fill { height: 100%; background: var(--hp); border-radius: 4px; transition: width 300ms var(--ease); }
+  .hp-num { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; min-width: 44px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500;
+    height: 22px; padding: 0 8px; border-radius: 6px; font-variant-numeric: tabular-nums;
+    background: rgba(127,166,214,.12); color: var(--block);
+  }
+  .chip .ic { width: 12px; height: 12px; }
+  .chip.zero { background: transparent; color: var(--muted); }
+  .statuses { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 22px; }
+  .st {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; height: 22px; padding: 0 8px;
+    border-radius: 6px; background: var(--raised); border: 1px solid var(--line); color: var(--text-2); cursor: help;
+    font-variant-numeric: tabular-nums;
+  }
+  .st .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .st.good .dot { background: var(--accent); }
+  .st.bad .dot { background: var(--neg); }
+
+  .intent {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center;
+    font-size: 13px; height: 32px; padding: 0 12px; border-radius: 8px;
+    background: rgba(22,21,19,.72); border: 1px solid var(--line);
+  }
+  .intent .mv { color: var(--muted); }
+  .intent .it { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .intent .it .ic { width: 14px; height: 14px; }
+  .it.atk { color: #ec8a83; }
+  .it.blk { color: var(--block); }
+  .it.buff { color: var(--t-buff); }
+  .it.debuff { color: var(--t-status); }
+
+  /* ---------- 모션 (전투에서 일어난 일을 보여 주는 것만) ---------- */
+  .knight-wrap.lunge { animation: lunge .34s var(--ease); }
+  .knight-wrap.lunge #k-sword { animation: swing .34s ease-out; }
+  @keyframes lunge { 0% { transform: translateX(0); } 40% { transform: translateX(60px); } 100% { transform: translateX(0); } }
+  @keyframes swing { 0% { transform: rotate(0); } 25% { transform: rotate(-40deg); } 55% { transform: rotate(100deg); } 100% { transform: rotate(0); } }
+  .knight-wrap.guard #k-shield { animation: guard .5s var(--ease); }
+  @keyframes guard { 0% { transform: none; } 30% { transform: translateX(16px) scale(1.12); } 100% { transform: none; } }
+  .knight-wrap.hurt #knight { animation: hurt .4s; }
+  @keyframes hurt {
+    0%,100% { transform: none; filter: none; }
+    25% { transform: translateX(-12px) rotate(-4deg); filter: brightness(1.3) sepia(1) hue-rotate(-50deg) saturate(5); }
+  }
+  .knight-wrap.aura #knight { animation: aura .6s; }
+  @keyframes aura { 0%,100% { filter: none; } 40% { filter: brightness(1.25) drop-shadow(0 0 10px rgba(217,165,74,.7)); } }
+  .knight-wrap.healglow #knight { animation: healglow .6s; }
+  @keyframes healglow { 0%,100% { filter: none; } 40% { filter: drop-shadow(0 0 12px rgba(76,195,138,.8)); } }
+
+  .enemy-sprite.hit { animation: ehit .3s; }
+  @keyframes ehit { 0%,100% { transform: none; } 30% { transform: translateX(12px) rotate(4deg); filter: brightness(2); } }
+  .enemy-sprite.lunge { animation: elunge .38s ease-in-out; }
+  @keyframes elunge { 0%,100% { transform: none; } 40% { transform: translateX(-80px) scale(1.04); } }
+  .enemy-sprite.rage { animation: erage .5s; }
+  @keyframes erage { 0%,100% { transform: none; } 40% { transform: scale(1.08); filter: brightness(1.4) saturate(1.4); } }
+
+  .fx { position: absolute; pointer-events: none; z-index: 4; overflow: visible; }
+  .fx-slash { width: 170px; height: 170px; left: 50%; top: 50%; margin: -85px 0 0 -85px; }
+  .fx-slash path { stroke-dasharray: 140; stroke-dashoffset: 140; animation: slashDraw .3s ease-out forwards; }
+  @keyframes slashDraw { 0% { stroke-dashoffset: 140; opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  .fx-bolt { width: 80px; height: 340px; left: 50%; bottom: 32%; margin-left: -40px; animation: bolt .5s ease-out forwards; filter: drop-shadow(0 0 10px #fff27a) drop-shadow(0 0 22px #ffd000); }
+  @keyframes bolt {
+    0% { clip-path: inset(0 0 100% 0); opacity: 1; }
+    16% { clip-path: inset(0 0 0 0); opacity: 1; }
+    30% { opacity: .35; } 42% { opacity: 1; } 60% { opacity: .5; } 100% { clip-path: inset(0 0 0 0); opacity: 0; }
+  }
+  .fx-spark { width: 120px; height: 120px; left: 50%; bottom: 22%; margin-left: -60px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,220,.95) 0%, rgba(255,214,0,.55) 35%, transparent 70%);
+    animation: spark .45s ease-out forwards; }
+  @keyframes spark { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+  .fx-flash { position: absolute; inset: 0; background: #fffbe0; pointer-events: none; z-index: 6; animation: flash .25s ease-out forwards; }
+  @keyframes flash { 0% { opacity: .5; } 100% { opacity: 0; } }
+  .fx-shield { width: 120px; height: 140px; left: 50%; top: 14%; animation: shieldPop .75s var(--ease) forwards; filter: drop-shadow(0 0 10px rgba(127,166,214,.7)); }
+  .player .fx-shield { margin-left: -24px; }
+  .enemy-body .fx-shield { margin-left: -60px; filter: none; }
+  @keyframes shieldPop {
+    0% { transform: scale(.3); opacity: 0; } 25% { transform: scale(1.12); opacity: 1; }
+    45% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.04); opacity: 0; }
+  }
+  .fx-puff { width: 130px; height: 130px; left: 50%; top: 50%; margin: -65px 0 0 -65px; border-radius: 50%; animation: puff .55s ease-out forwards; }
+  @keyframes puff { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+
+  .float { position: absolute; font-weight: 600; font-size: 20px; pointer-events: none; animation: floatUp .9s var(--ease) forwards; text-shadow: 0 2px 6px rgba(0,0,0,.9); z-index: 7; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .float.dmg { color: #f0716b; font-size: 28px; }
+  .float.blk { color: var(--block); }
+  .float.heal { color: var(--pos); }
+  .float.buff { color: var(--accent); }
+  .float.debuff { color: var(--t-status); }
+  @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-40px); } }
+
+  /* ---------- 조작부 ---------- */
+  .controls { margin-top: 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .energy-orb {
+    width: 56px; height: 56px; border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 2px solid var(--accent);
+    font-size: 17px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums;
+    transition: border-color 160ms var(--ease);
+  }
+  .energy-orb small { display: none; }
+  .energy-orb.empty { border-color: var(--raised-2); color: var(--muted); }
+  .energy-orb.merged { animation: merged .55s var(--ease); }
+  .piles { display: flex; flex-direction: column; gap: 4px; }
+  .pile {
+    font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 2px 0;
+    text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; transition: color 160ms var(--ease);
+  }
+  .pile:hover { color: var(--text); }
+  #log { font-size: 13px; color: var(--text-2); min-height: 20px; flex: 1; }
+
+  #hand { margin-top: 20px; display: flex; justify-content: center; gap: 12px; min-height: 188px; flex-wrap: wrap; }
+
+  /* ---------- 카드 ---------- */
+  .card {
+    --tc: var(--muted);
+    width: 116px; height: 176px; border-radius: 12px; padding: 12px 8px 8px;
+    display: flex; flex-direction: column; align-items: center; position: relative;
+    cursor: pointer; user-select: none; color: var(--text);
+    background: linear-gradient(180deg, var(--raised) 0%, var(--surface) 100%);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+    transition: transform 160ms var(--ease), opacity 160ms var(--ease), border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+  }
+  .card::before { content: ''; position: absolute; left: 12px; right: 12px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--tc); }
+  .card.attack  { --tc: var(--t-attack); }
+  .card.defense { --tc: var(--t-defense); }
+  .card.status  { --tc: var(--t-status); }
+  .card.buff    { --tc: var(--t-buff); }
+  .card.special { --tc: var(--t-special); }
+  .card:hover:not(.disabled):not(.static) { transform: translateY(-8px); border-color: rgba(239,233,222,.28); }
+  .card.disabled { opacity: .42; cursor: not-allowed; }
+  .card.static { cursor: default; }
+  .card .cost {
+    position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 6px;
+    background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+  }
+  .card .key { position: absolute; top: 10px; right: 10px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card .cname { font-size: 14px; font-weight: 500; margin-top: 20px; white-space: nowrap; }
+  .card .cicon { color: var(--tc); margin: 8px 0; }
+  .card .cicon .ic { width: 28px; height: 28px; }
+  .card .cdesc {
+    font-size: 12px; color: var(--text-2); text-align: center; line-height: 1.4; margin-top: auto;
+    background: rgba(0,0,0,.22); border-radius: 6px; padding: 4px; width: 100%; min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card .cdesc b { color: var(--text); }
+  .card .cdesc b.up { color: var(--pos); } .card .cdesc b.down { color: var(--neg); }
+  .card .ctype { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .card .ctype .ex { color: var(--t-buff); }
+  .card .ctype .stars { color: var(--accent); }
+
+  /* 합성 레벨 */
+  .card.lv2 { border-color: rgba(239,233,222,.34); }
+  .card.lv3 { border-color: var(--accent); }
+  .card.lv2 .cname, .card.lv3 .cname { color: #fff4dc; }
+  .merge-hint {
+    position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; height: 20px; line-height: 18px; padding: 0 8px; border-radius: 4px; white-space: nowrap;
+    background: var(--raised-2); color: var(--accent); border: 1px solid rgba(217,165,74,.4);
+  }
+  .card.merged { animation: merged .55s var(--ease); }
+  @keyframes merged {
+    0% { transform: scale(.7); filter: brightness(1.6); }
+    55% { transform: scale(1.06); filter: brightness(1.2); }
+    100% { transform: none; filter: none; }
+  }
+
+  /* 드래그 */
+  #hand .card { touch-action: none; cursor: grab; }
+  #hand .card.dragging { z-index: 50; pointer-events: none; transition: none; cursor: grabbing; box-shadow: 0 24px 40px rgba(0,0,0,.6); }
+  #hand.is-dragging .card:hover:not(.merge-target) { transform: none; }
+  #hand .card.merge-target { transform: translateY(-8px); box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgba(0,0,0,.35); opacity: 1; }
+  #hand .card.merge-target::after {
+    content: '합성 · 에너지 1'; position: absolute; top: -32px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 500;
+    height: 24px; line-height: 24px; padding: 0 8px; border-radius: 6px; white-space: nowrap;
+  }
+  #hand .card.merge-target.no-energy { box-shadow: 0 0 0 2px var(--neg), 0 8px 20px rgba(0,0,0,.35); }
+  #hand .card.merge-target.no-energy::after { content: '에너지 부족'; background: var(--neg); color: #fff; }
+  #hand .card.fusing { box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgba(0,0,0,.35); }
+  #hand .card.insert-before { box-shadow: -8px 0 0 -2px var(--accent), 0 8px 20px rgba(0,0,0,.35); }
+  #hand .card.insert-after  { box-shadow: 8px 0 0 -2px var(--accent), 0 8px 20px rgba(0,0,0,.35); }
+  .arena.play-zone { box-shadow: inset 0 0 0 2px var(--accent); }
+  .arena.play-zone.no-energy { box-shadow: inset 0 0 0 2px var(--neg); }
+
+  /* ---------- 보상 / 휴식 ---------- */
+  .choices { display: flex; gap: 24px; justify-content: center; margin: 32px 0 20px; flex-wrap: wrap; }
+  .choices .card { width: 132px; height: 192px; }
+  .choices .card .cdesc { font-size: 13px; }
+  .choices.compact { gap: 12px; margin: 24px 0 20px; max-width: 760px; margin-left: auto; margin-right: auto; }
+  .choices.compact .card { width: 116px; height: 176px; }
+  .choices.compact .card .cdesc { font-size: 12px; }
+  .choices.remove .card:hover { border-color: var(--neg); }
+  /* 카드 제거 모션: 들어 올림 → 흔들림 → 잿빛으로 바래며 날아감 */
+  .card.removing { animation: cardRemove .95s var(--ease) forwards; pointer-events: none; z-index: 40; }
+  @keyframes cardRemove {
+    0%   { transform: none; }
+    16%  { transform: translateY(-16px) scale(1.06); box-shadow: 0 0 0 2px var(--neg), 0 0 28px rgba(229,72,77,.6); }
+    26%  { transform: translateY(-16px) scale(1.06) rotate(-5deg); }
+    36%  { transform: translateY(-16px) scale(1.06) rotate(5deg); }
+    46%  { transform: translateY(-16px) scale(1.06) rotate(0); box-shadow: 0 0 0 2px var(--neg), 0 0 28px rgba(229,72,77,.6); opacity: 1; filter: none; }
+    100% { transform: translateY(-110px) scale(.45) rotate(12deg); opacity: 0; filter: grayscale(1) brightness(.5); box-shadow: none; }
+  }
+  .card .remove-label {
+    position: absolute; top: -34px; left: 50%; transform: translateX(-50%); z-index: 2;
+    background: var(--neg); color: #fff; font-size: 12px; font-weight: 500;
+    height: 24px; line-height: 24px; padding: 0 8px; border-radius: 6px; white-space: nowrap;
+  }
+  .choices.remove.locked .card:not(.removing) { opacity: .35; transition: opacity .3s var(--ease); }
+  .card .cnt.bump { animation: merged .55s var(--ease); background: var(--neg); color: #fff; }
+  .reward-actions { margin-top: 16px; display: flex; gap: 8px; justify-content: center; }
+  /* 덱 계열 색 */
+  .tg { font-weight: 500; }
+  .tg.vuln { color: #d77fc6; } .tg.poison { color: #8cc46f; } .tg.burn { color: #e8874a; }
+  .tg.lightning { color: #e8cf5a; } .tg.tempo { color: #5fc0b2; }
+  .rest-option {
+    font: inherit; color: var(--text); text-align: center;
+    width: 220px; padding: 24px 20px; border-radius: 14px; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line);
+    transition: border-color 160ms var(--ease), transform 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .rest-option:hover { border-color: var(--line-strong); background: var(--raised); transform: translateY(-2px); }
+  .rest-option .ic { width: 24px; height: 24px; color: var(--text-2); }
+  .rest-option h3 { margin: 12px 0 4px; font-size: 16px; font-weight: 500; }
+  .rest-option p { font-size: 13px; margin: 0; }
+  .rest-art .ic { width: 32px; height: 32px; color: var(--accent); }
+  .status-line { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .status-line b { color: var(--text-2); }
+
+  /* ---------- 결과 ---------- */
+  .result-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 640px; margin: 32px auto 24px; text-align: left; }
+  .stat-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .stat-box .v { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat-box .k { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .acquired { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 32px; }
+  .mini {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; height: 28px; padding: 0 10px;
+    border-radius: 8px; background: var(--raised); border: 1px solid var(--line); color: var(--text);
+  }
+  .mini::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--tc, var(--muted)); }
+  .mini.attack { --tc: var(--t-attack); } .mini.defense { --tc: var(--t-defense); } .mini.status { --tc: var(--t-status); }
+  .mini.buff { --tc: var(--t-buff); } .mini.special { --tc: var(--t-special); }
+  .mini.removed { color: var(--muted); text-decoration: line-through; }
+  .lose h2 { color: #e8928c; }
+
+  /* ---------- 오버레이 ---------- */
+  #banner {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px;
+    background: rgba(18,17,15,.82); z-index: 20; animation: fadeIn .3s var(--ease);
+  }
+  #banner .b1 { font-size: 13px; color: var(--accent); }
+  #banner .b2 { font-family: var(--serif); font-size: 32px; font-weight: 500; }
+  #banner .b3 { font-size: 14px; color: var(--text-2); }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  #deckview { position: absolute; inset: 0; background: rgba(18,17,15,.96); z-index: 30; padding: 32px; overflow-y: auto; text-align: center; }
+  #deckview h3 { margin: 0 0 4px; font-family: var(--serif); font-weight: 500; font-size: 20px; }
+  #deckview .grid { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin: 24px 0; }
+  .card .cnt {
+    position: absolute; bottom: -8px; right: -8px; background: var(--raised-2); color: var(--text); border: 1px solid var(--line-strong);
+    font-size: 12px; font-weight: 500; border-radius: 6px; padding: 0 6px; height: 20px; line-height: 18px; font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 760px) {
+    .depth .room { display: none; }
+    .start { grid-template-columns: 1fr; padding: 40px 24px; }
+    .start-preview { height: 220px; }
+    .result-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    body { padding: 0; }
+    #game { border-radius: 0; border-left: 0; border-right: 0; }
+    #topbar { padding: 0 16px; }
+    .brand span { display: none; }
+    #battle { padding: 12px; }
+    .arena { min-height: 280px; gap: 8px; }
+    .knight-wrap { width: 110px; height: 136px; }
+    .enemy-body { width: 140px; height: 150px; }
+    .enemy-sprite { width: 128px; height: 128px; } .enemy-sprite.elite { width: 140px; height: 140px; } .enemy-sprite.boss { width: 150px; height: 150px; }
+    .bar { width: 100px; }
+    .card { width: 98px; height: 156px; }
+    .card .cicon { margin: 4px 0; } .card .cicon .ic { width: 22px; height: 22px; }
+    .card .cdesc { font-size: 11px; }
+    #hand { gap: 8px; min-height: 156px; }
+    .fx-bolt { height: 240px; }
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="topbar">
+    <div class="brand"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg><span>운명의 카드 던전</span></div>
+    <ol id="stages" class="depth" aria-label="던전 진행"></ol>
+    <div id="timer">00:00</div>
+  </header>
+
+  <!-- 시작 화면 -->
+  <section id="screen-start" class="screen start">
+    <div class="start-copy">
+      <p class="eyebrow">턴제 카드 배틀 · 한 판 8~12분</p>
+      <h2>운명의 카드 던전</h2>
+      <p class="lede">오래전 마법사들이 봉인한 던전에 저주가 퍼지기 시작했다. 이곳에서는 어떤 무기도 통하지 않고, 마법이 깃든 카드만이 너를 지켜 준다. 몬스터를 쓰러뜨리며 마지막 방의 수호자에게 다가가자.</p>
+      <ul class="rules">
+        <li>매 턴 에너지 5와 카드 5장을 받는다. 전부 쓸 수는 없으니 고른다</li>
+        <li>몬스터 위의 다음 행동을 보고 공격할지 막을지 정한다</li>
+        <li>방어도는 내 다음 턴이 시작되면 사라진다</li>
+        <li>같은 카드를 드래그해 겹치면 에너지 1로 합성된다. 뽑을 때 나란히 오면 무료로 자동 합성</li>
+        <li>카드를 드래그해 순서를 바꾸거나 몬스터 쪽으로 끌어 사용한다</li>
+        <li>우클릭하면 이번 턴에 한 카드 사용과 합성을 모두 되돌린다</li>
+        <li>전투가 끝나면 카드를 1장 얻고, 덱에서 1장을 뺄 수 있다. 취약·중독·화염·번개·연계 계열로 덱을 키워 보자</li>
+      </ul>
+      <div class="start-actions">
+        <button class="btn" id="btn-start">던전에 들어가기</button>
+        <span class="keys"><kbd>1</kbd>–<kbd>9</kbd> 카드 사용 · <kbd>E</kbd> 턴 종료 · 우클릭 되돌리기</span>
+      </div>
+    </div>
+    <div class="start-preview" id="start-preview" aria-hidden="true"></div>
+  </section>
+
+  <!-- 전투 화면 -->
+  <section id="battle" class="hidden">
+    <div class="arena" id="arena">
+      <canvas class="arena-bg" id="arena-bg" aria-hidden="true"></canvas>
+      <!-- 기사 -->
+      <div class="fighter player" id="player-zone">
+        <div class="f-label">모험가</div>
+        <div class="f-name">기사</div>
+        <div class="knight-wrap" id="knight-wrap"></div>
+        <div class="hp-row">
+          <div class="bar"><div class="fill" id="player-hp-fill"></div></div>
+          <span class="hp-num" id="player-hp-label"></span>
+          <span class="chip" id="player-block"></span>
+        </div>
+        <div class="statuses" id="player-statuses"></div>
+      </div>
+
+      <!-- 몬스터 -->
+      <div class="fighter enemy" id="enemy-zone">
+        <div class="f-label" id="enemy-tag"></div>
+        <div class="f-name" id="enemy-name"></div>
+        <div class="intent" id="enemy-intent"></div>
+        <div class="enemy-body" id="enemy-body"><div class="enemy-sprite" id="enemy-sprite"></div></div>
+        <div class="hp-row">
+          <div class="bar"><div class="fill" id="enemy-hp-fill"></div></div>
+          <span class="hp-num" id="enemy-hp-label"></span>
+          <span class="chip" id="enemy-block"></span>
+        </div>
+        <div class="statuses" id="enemy-statuses"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="energy-orb" id="energy" title="에너지"><span id="energy-num">5/5</span></div>
+      <div class="piles">
+        <button class="pile" id="pile-draw" title="덱 보기"></button>
+        <button class="pile" id="pile-discard" title="덱 보기"></button>
+        <span class="pile" id="pile-exhaust" title="소멸된 카드는 이번 전투에서 제외된다"></span>
+      </div>
+      <div id="log"></div>
+      <button class="btn ghost" id="btn-undo" title="우클릭 또는 Ctrl+Z">되돌리기</button>
+      <button class="btn" id="btn-end">턴 종료</button>
+    </div>
+
+    <div id="hand"></div>
+  </section>
+
+  <!-- 카드 보상 -->
+  <section id="screen-reward" class="screen center hidden">
+    <p class="eyebrow" id="reward-head">승리</p>
+    <h2 id="reward-title">카드 한 장을 고르세요</h2>
+    <p id="reward-sub">던전의 마력이 카드로 맺혔다. 지금 덱과 어울리는 카드를 골라 덱에 넣는다</p>
+    <div class="choices" id="reward-choices"></div>
+    <div class="status-line" id="reward-status"></div>
+    <div class="reward-actions">
+      <button class="btn ghost small" id="btn-reward-skip">건너뛰기</button>
+      <button class="btn ghost small" id="btn-deck-reward">현재 덱 보기</button>
+    </div>
+  </section>
+
+  <!-- 휴식 -->
+  <section id="screen-rest" class="screen center hidden">
+    <div class="rest-art"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+    <h2>조용한 모닥불</h2>
+    <p>몬스터의 기척이 사라졌다. 잠시 숨을 고르고 다음 전투를 준비한다</p>
+    <div class="choices">
+      <button class="rest-option" id="rest-heal">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+        <h3>휴식하기</h3>
+        <p>체력을 <b class="num" id="rest-heal-amt">20</b> 회복한다</p>
+      </button>
+      <button class="rest-option" id="rest-card">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg>
+        <h3>마력 탐색</h3>
+        <p>카드 1장을 얻고, 덱에서 1장을 뺄 수 있다</p>
+      </button>
+    </div>
+    <div class="status-line" id="rest-status"></div>
+    <div style="margin-top:16px"><button class="btn ghost small" id="btn-deck-rest">현재 덱 보기</button></div>
+  </section>
+
+  <!-- 결과 -->
+  <section id="screen-result" class="screen center hidden">
+    <p class="eyebrow" id="result-art"></p>
+    <h2 id="result-title"></h2>
+    <p id="result-text"></p>
+    <div class="result-grid" id="result-grid"></div>
+    <div class="status-line">획득한 카드 · 뺀 카드</div>
+    <div class="acquired" id="result-cards"></div>
+    <button class="btn" id="btn-restart">다시 하기</button>
+  </section>
+
+  <div id="banner" class="hidden"><div class="b1" id="banner-1"></div><div class="b2" id="banner-2"></div><div class="b3" id="banner-3"></div></div>
+  <div id="deckview" class="hidden">
+    <h3>현재 덱</h3>
+    <div class="status-line" id="deckview-sub"></div>
+    <div class="grid" id="deckview-grid"></div>
+    <button class="btn ghost small" id="btn-deck-close">닫기</button>
+  </div>
+</div>
+
+<!-- =========================================================
+     게임 규칙 코어 (DOM 없음: 밸런스 시뮬레이션에서도 그대로 사용)
+     ========================================================= -->
+<script id="core">
+const Core = (() => {
+  /* ---------- 밸런스 수치: 여기서 조절 ---------- */
+  const CFG = {
+    PLAYER_MAX_HP: 60,
+    ENERGY: 5,
+    DRAW: 5,
+    HAND_MAX: 10,
+    REST_HEAL: 20,
+    REWARD_CHOICES: 3,
+    BURN_DMG: 4,
+    MERGE_ENERGY: 1,       // 드래그로 직접 합성할 때 드는 에너지 (자동 합성은 무료)
+    MIN_DECK: 5,           // 카드 제거로 줄일 수 있는 최소 덱 크기
+  };
+
+  const TYPE_LABEL = { attack: '공격', defense: '방어', status: '상태이상', buff: '강화', special: '특수' };
+  // 덱 계열: 같은 계열 카드끼리 시너지가 난다
+  const TAG_LABEL = { vuln: '취약', poison: '중독', burn: '화염', lightning: '번개', tempo: '연계' };
+
+  const STATUS_INFO = {
+    str:        { icon: '💪', name: '힘',   good: true,  tip: '공격 1회당 피해 +수치 (전투 동안)' },
+    tempStr:    { icon: '😡', name: '분노', good: true,  tip: '이번 턴 동안 공격 1회당 피해 +수치' },
+    dex:        { icon: '🌀', name: '민첩', good: true,  tip: '방어도를 얻을 때마다 +수치 (전투 동안)' },
+    thorns:     { icon: '🌵', name: '가시', good: true,  tip: '공격받을 때마다 공격자에게 수치만큼 피해 (전투 동안)' },
+    tempThorns: { icon: '🔁', name: '반격', good: true,  tip: '이번 라운드 동안 공격받을 때마다 수치만큼 피해' },
+    poison:     { icon: '🧪', name: '독',   good: false, tip: '턴 시작 시 수치만큼 피해(방어도 무시), 이후 1 감소' },
+    burn:       { icon: '🔥', name: '화상', good: false, tip: '턴 시작 시 피해 4 + 업화 수치(방어도 무시). 수치 = 남은 턴' },
+    vuln:       { icon: '💔', name: '취약', good: false, tip: '받는 공격 피해 50% 증가. 라운드 종료 시 1 감소' },
+    weak:       { icon: '🥀', name: '약화', good: false, tip: '주는 공격 피해 25% 감소. 라운드 종료 시 1 감소' },
+    // 계열 강화
+    charge:     { icon: '⚡', name: '충전', good: true,  tip: '번개 카드의 타격마다 피해 +수치. 번개 카드를 쓸 때마다 +1 (전투 동안)' },
+    vulnAmp:    { icon: '🎯', name: '급소', good: true,  tip: '취약한 적에게 주는 공격 피해가 수치%만큼 더 늘어난다 (전투 동안)' },
+    poisonAmp:  { icon: '☣️', name: '역병', good: true,  tip: '적에게 독을 부여할 때마다 수치만큼 더 부여 (전투 동안)' },
+    burnAmp:    { icon: '🌋', name: '업화', good: true,  tip: '적의 화상 피해 +수치 (전투 동안)' },
+    bonusEnergy:{ icon: '🔋', name: '과부하', good: true, tip: '매 턴 시작 시 에너지 +수치 (전투 동안)' },
+    nextEnergy: { icon: '🔌', name: '축전', good: true,  tip: '다음 턴 시작 시 에너지 +수치' },
+    nextDraw:   { icon: '🃏', name: '준비', good: true,  tip: '다음 턴 시작 시 카드를 수치만큼 더 뽑는다' },
+    bonusDraw:  { icon: '📚', name: '가속', good: true,  tip: '매 턴 시작 시 카드를 수치만큼 더 뽑는다 (전투 동안)' },
+    tempCombo:  { icon: '🔗', name: '연계', good: true,  tip: '이번 턴 동안 카드를 쓸 때마다 적에게 수치만큼 공격' },
+  };
+
+  /* ---------- 미리보기 텍스트 ---------- */
+  function inBattle(G) { return G && G.E && G.inBattle; }
+  function dmgTxt(G, base) {
+    if (!inBattle(G)) return `<b>${base}</b>`;
+    const v = atkDamage(base, G.P, G.E);
+    const cls = v > base ? 'up' : v < base ? 'down' : '';
+    return `<b class="${cls}">${v}</b>`;
+  }
+  function blkTxt(G, base) {
+    if (!inBattle(G)) return `<b>${base}</b>`;
+    const v = Math.max(0, base + G.P.dex);
+    return `<b class="${G.P.dex > 0 ? 'up' : ''}">${v}</b>`;
+  }
+  // 번개 카드: 충전 수치가 타격마다 더해진다
+  function boltTxt(G, base) {
+    if (!inBattle(G)) return `<b>${base}</b>`;
+    const v = atkDamage(base + G.P.charge, G.P, G.E);
+    return `<b class="${v > base ? 'up' : v < base ? 'down' : ''}">${v}</b>`;
+  }
+  const eVal = (G, k) => inBattle(G) ? G.E[k] : 0;
+
+  /* ---------- 카드 합성 레벨 ----------
+     같은 카드(같은 레벨) 2장을 겹치면 레벨 +1. 비용은 그대로, 수치는 배율만큼 증가.
+     합성은 이번 전투 동안만 유지된다. */
+  const MAX_LV = 3;
+  const LV_MULT = [0, 1, 1.4, 2.0];
+  const LV_SUFFIX = ['', '', '+', '++'];
+  const scaler = lv => n => lv === 1 ? n : Math.round(n * LV_MULT[lv]);
+
+  /* ---------- 카드 47종 ----------
+     desc(G, L, lv) / play(G, L, x, lv): L = 레벨에 따른 수치 변환, x = X 비용 카드에 쓴 에너지
+     tag = 덱 계열 (TAG_LABEL). cost: 'X' = 남은 에너지를 전부 쓴다.
+     번개 계열 카드는 쓸 때마다 충전 +1 (noCharge 제외) */
+  const CARDS = {
+    // 공격 7
+    slash:     { name: '베기',       type: 'attack', cost: 1, icon: '🗡️',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(6))}`, play: (G, L) => attack(G, L(6)) },
+    twin:      { name: '연속 베기',   type: 'attack', cost: 1, icon: '⚔️',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(3))} × 2`, play: (G, L) => attack(G, L(3), 2) },
+    bash:      { name: '강타',       type: 'attack', cost: 2, icon: '🔨', tag: 'vuln',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(10))}<br>취약 ${L(2)} 부여`, play: (G, L) => { attack(G, L(10)); debuffEnemy(G, 'vuln', L(2)); } },
+    flurry:    { name: '질풍 연타',   type: 'attack', cost: 2, icon: '🌪️',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(3))} × 4`, play: (G, L) => attack(G, L(3), 4) },
+    execute:   { name: '처형',       type: 'attack', cost: 3, icon: '🪓',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(26))}`, play: (G, L) => attack(G, L(26)) },
+    shieldbash:{ name: '방패 밀치기', type: 'attack', cost: 1, icon: '🧱',
+                 desc: (G, L) => {
+                   const mult = L(10) / 10 === 1 ? '' : ` ×${L(10) / 10}`;
+                   return inBattle(G) ? `현재 방어도${mult}만큼 피해 ${dmgTxt(G, L(G.P.block))}` : `현재 방어도${mult}만큼 피해`;
+                 },
+                 play: (G, L) => attack(G, L(G.P.block)) },
+    thunder:   { name: '낙뢰',       type: 'attack', cost: 2, icon: '⚡', tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(11))}<br>방어도 무시`, play: (G, L) => bolt(G, L(11)) },
+    // 방어 4
+    defend:    { name: '방어',       type: 'defense', cost: 1, icon: '🛡️',
+                 desc: (G, L) => `방어도 ${blkTxt(G, L(5))}`, play: (G, L) => gainBlock(G, L(5)) },
+    ironwall:  { name: '철벽',       type: 'defense', cost: 2, icon: '🏰',
+                 desc: (G, L) => `방어도 ${blkTxt(G, L(13))}`, play: (G, L) => gainBlock(G, L(13)) },
+    counter:   { name: '반격 자세',   type: 'defense', cost: 1, icon: '🔁',
+                 desc: (G, L) => `방어도 ${blkTxt(G, L(4))}<br>이번 라운드 반격 ${L(4)}`, play: (G, L) => { gainBlock(G, L(4)); buffSelf(G, 'tempThorns', L(4)); } },
+    thornmail: { name: '가시 갑옷',   type: 'defense', cost: 2, icon: '🌵',
+                 desc: (G, L) => `방어도 ${blkTxt(G, L(7))}<br>가시 +${L(2)} (전투 동안)`, play: (G, L) => { gainBlock(G, L(7)); buffSelf(G, 'thorns', L(2)); } },
+    // 상태이상 4
+    poisonblade:{ name: '독 단검',    type: 'status', cost: 1, icon: '🧪', tag: 'poison',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(3))}<br>독 ${L(5)} 부여`, play: (G, L) => { attack(G, L(3)); debuffEnemy(G, 'poison', L(5)); } },
+    fireball:  { name: '화염구',     type: 'status', cost: 2, icon: '🔥', tag: 'burn',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(7))}<br>화상 ${L(3)} 부여`, play: (G, L) => { attack(G, L(7)); debuffEnemy(G, 'burn', L(3)); } },
+    expose:    { name: '약점 간파',   type: 'status', cost: 0, icon: '💔', tag: 'vuln',
+                 desc: (G, L) => `취약 ${L(3)} 부여<br>카드 ${L(1)}장 뽑기`, play: (G, L) => { debuffEnemy(G, 'vuln', L(3)); drawCards(G, L(1)); } },
+    intimidate:{ name: '위협',       type: 'status', cost: 1, icon: '🥀',
+                 desc: (G, L) => `약화 ${L(2)} 부여<br>방어도 ${blkTxt(G, L(3))}`, play: (G, L) => { debuffEnemy(G, 'weak', L(2)); gainBlock(G, L(3)); } },
+    // 강화 3
+    focus:     { name: '힘 집중',     type: 'buff', cost: 0, icon: '💪', exhaust: true,
+                 desc: (G, L) => `힘 +${L(2)}<br>(전투 동안)`, play: (G, L) => buffSelf(G, 'str', L(2)) },
+    resolve:   { name: '수호 의지',   type: 'buff', cost: 0, icon: '🌀', exhaust: true,
+                 desc: (G, L) => `민첩 +${L(2)}<br>(전투 동안)`, play: (G, L) => buffSelf(G, 'dex', L(2)) },
+    rage:      { name: '분노 각성',   type: 'buff', cost: 0, icon: '😡',
+                 desc: (G, L) => `이번 턴 힘 +${L(3)}`, play: (G, L) => buffSelf(G, 'tempStr', L(3)) },
+    // 특수 3
+    plan:      { name: '전략 수립',   type: 'special', cost: 0, icon: '📜', tag: 'tempo',
+                 desc: (G, L) => `카드 ${L(2)}장 뽑기`, play: (G, L) => drawCards(G, L(2)) },
+    meditate:  { name: '명상',       type: 'special', cost: 0, icon: '🧘', exhaust: true, tag: 'tempo',
+                 desc: (G, L) => `에너지 +${L(2)}<br>카드 ${L(1)}장 뽑기`, play: (G, L) => { G.P.energy += L(2); G.on('energy', L(2)); drawCards(G, L(1)); } },
+    heal:      { name: '치유의 빛',   type: 'special', cost: 1, icon: '✨', exhaust: true,
+                 desc: (G, L) => `체력 ${L(8)} 회복`, play: (G, L) => healPlayer(G, L(8)) },
+
+    /* ===== 취약 계열: 취약을 쌓고, 취약한 적을 크게 때린다 ===== */
+    rend:      { name: '상처 찢기',   type: 'attack', cost: 1, tag: 'vuln',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(6))}<br>적이 취약이면 2회`,
+                 play: (G, L) => attack(G, L(6), G.E.vuln > 0 ? 2 : 1) },
+    crack:     { name: '균열',       type: 'status', cost: 0, tag: 'vuln', exhaust: true,
+                 desc: (G, L) => `취약 ${L(2)} 부여`, play: (G, L) => debuffEnemy(G, 'vuln', L(2)) },
+    weakspot:  { name: '급소 노리기', type: 'buff', cost: 0, tag: 'vuln', exhaust: true,
+                 desc: (G, L) => `취약한 적에게<br>공격 피해 +${L(25)}%`, play: (G, L) => buffSelf(G, 'vulnAmp', L(25)) },
+    shatter:   { name: '산산조각',   type: 'attack', cost: 2, tag: 'vuln',
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(5))} × ${Math.max(1, G.E.vuln)}<br>(적 취약 수치)` : `피해 ${L(5)} ×<br>적 취약 수치`,
+                 play: (G, L) => attack(G, L(5), Math.max(1, G.E.vuln)) },
+
+    /* ===== 중독 계열: 독을 쌓고 불린다 ===== */
+    toxiccloud:{ name: '독안개',     type: 'status', cost: 1, tag: 'poison',
+                 desc: (G, L) => `독 ${L(5)} 부여<br>약화 1 부여`, play: (G, L) => { debuffEnemy(G, 'poison', L(5)); debuffEnemy(G, 'weak', 1); } },
+    venomfang: { name: '독니',       type: 'attack', cost: 1, tag: 'poison',
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(4) + G.E.poison)}<br>(+적의 독)` : `피해 ${L(4)}<br>+ 적의 독 수치`,
+                 play: (G, L) => attack(G, L(4) + G.E.poison) },
+    catalyst:  { name: '촉매',       type: 'status', cost: 2, tag: 'poison', exhaust: true,
+                 desc: (G, L) => `적의 독 ×${L(2)}`,
+                 play: (G, L) => { const add = G.E.poison * (L(2) - 1); if (add > 0) { G.E.poison += add; G.on('enemyStatus', { s: 'poison', v: add }); } } },
+    plague:    { name: '역병',       type: 'buff', cost: 0, tag: 'poison', exhaust: true,
+                 desc: (G, L) => `독 부여 시<br>+${L(2)} 더 부여`, play: (G, L) => buffSelf(G, 'poisonAmp', L(2)) },
+    toxicburst:{ name: '독 폭발',     type: 'status', cost: 2, tag: 'poison',
+                 desc: (G, L, lv) => `적의 독 피해를<br>즉시 ${lv}번 일으킴`,
+                 play: (G, L, x, lv) => { for (let i = 0; i < lv && G.E.hp > 0 && G.E.poison > 0; i++) poisonTick(G, false); } },
+
+    /* ===== 화염 계열: 화상을 길게 걸고, 화상을 터뜨린다 ===== */
+    ember:     { name: '불씨',       type: 'status', cost: 0, tag: 'burn',
+                 desc: (G, L) => `화상 ${L(2)} 부여`, play: (G, L) => debuffEnemy(G, 'burn', L(2)) },
+    flamewall: { name: '화염 방벽',   type: 'defense', cost: 1, tag: 'burn',
+                 desc: (G, L) => `방어도 ${blkTxt(G, L(6))}<br>화상 ${L(1)} 부여`, play: (G, L) => { gainBlock(G, L(6)); debuffEnemy(G, 'burn', L(1)); } },
+    combust:   { name: '연소',       type: 'attack', cost: 1, tag: 'burn',
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(4) + 4 * G.E.burn)}<br>(화상 1당 +4)` : `피해 ${L(4)}<br>+ 적 화상 1당 4`,
+                 play: (G, L) => attack(G, L(4) + 4 * G.E.burn) },
+    inferno:   { name: '업화',       type: 'buff', cost: 0, tag: 'burn', exhaust: true,
+                 desc: (G, L) => `화상 피해 +${L(3)}<br>(전투 동안)`, play: (G, L) => buffSelf(G, 'burnAmp', L(3)) },
+    firestorm: { name: '화염 폭풍',   type: 'attack', cost: 2, tag: 'burn',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(5))} × 2<br>화상 ${L(2)} 부여`, play: (G, L) => { attack(G, L(5), 2); debuffEnemy(G, 'burn', L(2)); } },
+
+    /* ===== 번개 계열: 방어도 무시 + 충전이 쌓일수록 강해진다 ===== */
+    spark:     { name: '스파크',     type: 'attack', cost: 0, tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(3))}<br>방어도 무시`, play: (G, L) => bolt(G, L(3)) },
+    chain:     { name: '연쇄 번개',   type: 'attack', cost: 1, tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(3))} × 2<br>방어도 무시`, play: (G, L) => bolt(G, L(3), 2) },
+    storm:     { name: '뇌우',       type: 'attack', cost: 2, tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(3))} × 3<br>방어도 무시`, play: (G, L) => bolt(G, L(3), 3) },
+    discharge: { name: '방전',       type: 'attack', cost: 1, tag: 'lightning', noCharge: true,
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(4) * G.P.charge)}<br>충전을 모두 소모` : `충전 1당 피해 ${L(4)}<br>충전을 모두 소모`,
+                 play: (G, L) => { const ch = G.P.charge; G.P.charge = 0; if (ch > 0) attack(G, L(4) * ch, 1, true); } },
+    staticfield:{ name: '정전기장',   type: 'buff', cost: 0, tag: 'lightning', noCharge: true, exhaust: true,
+                 desc: (G, L) => `충전 +${L(2)}`, play: (G, L) => buffSelf(G, 'charge', L(2)) },
+
+    /* ===== 연계 계열: 에너지를 늘리고 한 턴에 카드를 많이 쓴다 ===== */
+    quickjab:  { name: '잽',         type: 'attack', cost: 0, tag: 'tempo',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(4))}<br>카드 1장 뽑기`, play: (G, L) => { attack(G, L(4)); drawCards(G, 1); } },
+    momentum:  { name: '기세',       type: 'attack', cost: 1, tag: 'tempo',
+                 desc: (G, L) => (inBattle(G) ? `피해 ${dmgTxt(G, L(3))} × ${G.P.turnPlayed + 1}<br>(쓴 카드 수+1)` : `피해 ${L(3)}씩<br>(쓴 카드 수+1)회`) + `<br>카드 ${L(1)}장 뽑기`,
+                 play: (G, L) => { attack(G, L(3), G.P.turnPlayed + 1); drawCards(G, L(1)); } },
+    flowstate: { name: '물 흐르듯',   type: 'buff', cost: 0, tag: 'tempo',
+                 desc: (G, L) => `카드 쓸 때마다<br>공격 ${L(3)} (이번 턴)<br>카드 ${L(1)}장 뽑기`,
+                 play: (G, L) => { buffSelf(G, 'tempCombo', L(3)); drawCards(G, L(1)); } },
+    adrenaline:{ name: '아드레날린', type: 'special', cost: 0, tag: 'tempo', exhaust: true,
+                 desc: (G, L) => `에너지 +${L(1)}<br>카드 ${L(2)}장 뽑기`,
+                 play: (G, L) => { G.P.energy += L(1); G.on('energy', L(1)); drawCards(G, L(2)); } },
+    battery:   { name: '축전',       type: 'special', cost: 1, tag: 'tempo',
+                 desc: (G, L) => `다음 턴<br>에너지 +${L(2)}<br>카드 +${L(2)}장`,
+                 play: (G, L) => { buffSelf(G, 'nextEnergy', L(2)); buffSelf(G, 'nextDraw', L(2)); } },
+    overclock: { name: '과부하',     type: 'buff', cost: 0, tag: 'tempo', exhaust: true,
+                 desc: (G, L) => `매 턴 에너지 +${L(1)}<br>매 턴 카드 +1장`,
+                 play: (G, L) => { buffSelf(G, 'bonusEnergy', L(1)); buffSelf(G, 'bonusDraw', 1); } },
+    whirlwind: { name: '회오리 베기', type: 'attack', cost: 'X', tag: 'tempo',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(5))} × X<br>카드 1장 뽑기`, play: (G, L, x) => { attack(G, L(5), x); drawCards(G, 1); } },
+  };
+  const cardName = card => CARDS[card.id].name + LV_SUFFIX[card.lv];
+  for (const id in CARDS) CARDS[id].id = id;
+
+  const STARTING_DECK = ['slash','slash','slash','slash','defend','defend','defend','defend','bash'];
+  const REWARD_POOL = Object.keys(CARDS).filter(id => id !== 'slash' && id !== 'defend');
+
+  /* ---------- 몬스터: 공격 패턴을 순서대로 반복 ---------- */
+  // acts: atk{v,n} 공격, block{v} 방어, str{v} 힘 강화, poison/weak/vuln{v} 플레이어에게 상태이상
+  const ENEMIES = {
+    bat: { name: '동굴 박쥐', sprite: '🦇', hp: 24, tag: '첫 번째 몬스터', cls: '', moves: [
+      { name: '물어뜯기',   acts: [{ t: 'atk', v: 5 }] },
+      { name: '연속 할퀴기', acts: [{ t: 'atk', v: 4, n: 2 }] },
+      { name: '급강하',     acts: [{ t: 'atk', v: 8 }] },
+    ]},
+    skeleton: { name: '해골 병사', sprite: '💀', hp: 36, tag: '두 번째 몬스터', cls: '', moves: [
+      { name: '방패 들기',   acts: [{ t: 'block', v: 8 }, { t: 'atk', v: 7 }] },
+      { name: '뼈 저주',     acts: [{ t: 'weak', v: 2 }, { t: 'atk', v: 7 }] },
+      { name: '내려찍기',   acts: [{ t: 'atk', v: 12 }] },
+    ]},
+    golem: { name: '저주받은 골렘', sprite: '🗿', hp: 60, tag: '정예 몬스터', cls: 'elite', moves: [
+      { name: '바위 껍질',   acts: [{ t: 'block', v: 12 }, { t: 'vuln', v: 2 }] },
+      { name: '주먹질',     acts: [{ t: 'atk', v: 10 }] },
+      { name: '대지 분쇄',   acts: [{ t: 'atk', v: 16 }] },
+      { name: '룬 충전',     acts: [{ t: 'str', v: 2 }, { t: 'atk', v: 6, n: 2 }] },
+    ]},
+    // 숨은 설정: 원래 던전의 수호자였으나 저주로 타락했다 (이름·외형에만 반영)
+    boss: { name: '타락한 수호자', sprite: '🛡️', hp: 95, tag: '최종 보스', cls: 'boss', moves: [
+      { name: '저주받은 검',  acts: [{ t: 'atk', v: 12 }] },
+      { name: '부패의 숨결',  acts: [{ t: 'block', v: 10 }, { t: 'poison', v: 4 }] },
+      { name: '삼연격',       acts: [{ t: 'atk', v: 6, n: 3 }] },
+      { name: '힘을 모은다',  acts: [{ t: 'block', v: 14 }, { t: 'str', v: 2 }, { t: 'weak', v: 2 }] },
+      { name: '심판의 일격',  acts: [{ t: 'atk', v: 22 }] },
+    ]},
+    // 변종: 기존 도트(art)를 색만 바꿔 재사용
+    vampbat: { name: '흡혈 박쥐 떼', art: 'bat', tint: 'hue-rotate(-40deg) saturate(1.6)', hp: 38, tag: '세 번째 몬스터', cls: '', moves: [
+      { name: '흡혈',       acts: [{ t: 'atk', v: 7 }] },
+      { name: '날개 폭풍',   acts: [{ t: 'atk', v: 3, n: 3 }] },
+      { name: '초음파',     acts: [{ t: 'weak', v: 2 }, { t: 'atk', v: 6 }] },
+    ]},
+    skelknight: { name: '해골 기사', art: 'skeleton', tint: 'hue-rotate(180deg) saturate(1.4)', hp: 54, tag: '네 번째 몬스터', cls: '', moves: [
+      { name: '방패 벽',     acts: [{ t: 'block', v: 12 }, { t: 'atk', v: 6 }] },
+      { name: '돌진',       acts: [{ t: 'atk', v: 14 }] },
+      { name: '저주의 검',   acts: [{ t: 'vuln', v: 2 }, { t: 'atk', v: 8 }] },
+      { name: '연속 베기',   acts: [{ t: 'atk', v: 6, n: 2 }] },
+    ]},
+  };
+
+  // 흥미 곡선: 전투 5번(매번 보상) + 모닥불 2번 → 보스
+  const STAGES = [
+    { label: '훅',   kind: 'battle', enemy: 'bat',        reward: true,  room: '박쥐 굴',     title: '첫 번째 전투' },
+    { label: '상승', kind: 'battle', enemy: 'skeleton',   reward: true,  room: '해골 회랑',   title: '두 번째 전투' },
+    { label: '상승', kind: 'battle', enemy: 'vampbat',    reward: true,  room: '피의 동굴',   title: '세 번째 전투' },
+    { label: '휴식', kind: 'rest',                                       room: '모닥불',      title: '모닥불' },
+    { label: '상승', kind: 'battle', enemy: 'skelknight', reward: true,  room: '기사의 묘',   title: '네 번째 전투' },
+    { label: '정예', kind: 'battle', enemy: 'golem',      reward: true,  room: '골렘의 방',   title: '정예 전투' },
+    { label: '휴식', kind: 'rest',                                       room: '마지막 모닥불', title: '모닥불' },
+    { label: '절정', kind: 'battle', enemy: 'boss',       reward: false, room: '수호자의 방', title: '최종 보스' },
+    { label: '결말', kind: 'result',                                     room: '출구',        title: '결말' },
+  ];
+
+  /* ---------- 유틸 ---------- */
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  /* ---------- 런(한 판) 상태 ---------- */
+  function newRun() {
+    return {
+      stage: 0,
+      deck: STARTING_DECK.slice(),
+      acquired: [], removed: [],
+      P: { hp: CFG.PLAYER_MAX_HP, maxHp: CFG.PLAYER_MAX_HP },
+      E: null, inBattle: false,
+      draw: [], discard: [], exhaust: [], hand: [],
+      stats: { turns: 0, dealt: 0, taken: 0, merges: 0, autoMerges: 0, used: { attack: 0, defense: 0, status: 0, buff: 0, special: 0 } },
+      on: () => {},
+    };
+  }
+
+  /* ---------- 피해 계산 ---------- */
+  function atkDamage(base, A, D) {
+    let d = base + (A.str || 0) + (A.tempStr || 0);
+    if (A.weak > 0) d = Math.floor(d * 0.75);
+    if (D.vuln > 0) d = Math.floor(d * (1.5 + (A.vulnAmp || 0) / 100));
+    return Math.max(0, d);
+  }
+  function applyDamage(T, amount, ignoreBlock) {
+    let blocked = 0;
+    if (!ignoreBlock) { blocked = Math.min(T.block, amount); T.block -= blocked; }
+    const dmg = amount - blocked;
+    T.hp = Math.max(0, T.hp - dmg);
+    return { dmg, blocked };
+  }
+
+  /* ---------- 카드 효과 헬퍼 ---------- */
+  function attack(G, base, n = 1, pierce = false) {
+    for (let i = 0; i < n; i++) {
+      if (G.E.hp <= 0) break;
+      const r = applyDamage(G.E, atkDamage(base, G.P, G.E), pierce);
+      G.stats.dealt += r.dmg;
+      G.on('enemyHit', r);
+    }
+  }
+  function gainBlock(G, base) { const v = Math.max(0, base + G.P.dex); G.P.block += v; G.on('playerBlock', v); }
+  function debuffEnemy(G, s, v) {
+    if (s === 'poison') v += G.P.poisonAmp || 0;   // 역병
+    G.E[s] += v; G.on('enemyStatus', { s, v });
+  }
+  // 번개: 방어도 무시, 타격마다 충전 수치만큼 피해 추가
+  function bolt(G, base, n = 1) { attack(G, base + (G.P.charge || 0), n, true); }
+  // 독 피해 1회 (decay = 턴 시작 처리처럼 독 1 감소)
+  function poisonTick(G, decay) {
+    const E = G.E;
+    const r = applyDamage(E, E.poison, true); if (decay) E.poison--;
+    G.stats.dealt += r.dmg; G.on('enemyHit', { ...r, poison: true });
+  }
+  function buffSelf(G, s, v) { G.P[s] += v; G.on('playerBuff', { s, v }); }
+  function healPlayer(G, v) { const b = G.P.hp; G.P.hp = Math.min(G.P.maxHp, G.P.hp + v); G.on('playerHeal', G.P.hp - b); }
+  function drawCards(G, n) {
+    for (let k = 0; k < n; k++) {
+      if (G.hand.length >= CFG.HAND_MAX) break;
+      if (G.draw.length === 0) {
+        if (G.discard.length === 0) break;
+        G.draw = shuffle(G.discard); G.discard = [];
+      }
+      const card = G.draw.pop();
+      card.fresh = true;                       // 방금 뽑은 카드 표시 (자동 합성 대상)
+      G.hand.push(card);
+    }
+    autoMerge(G);
+  }
+
+  // 자동 합성: 카드를 뽑았을 때 같은 카드(같은 레벨)가 바로 옆에 오면 무료로 합성.
+  // 최소 한 장은 방금 뽑은 카드여야 함 → 직접 옮겨서 붙인 카드는 자동 합성되지 않음.
+  function autoMerge(G) {
+    let found = true;
+    while (found) {
+      found = false;
+      for (let i = 0; i < G.hand.length - 1; i++) {
+        const a = G.hand[i], b = G.hand[i + 1];
+        if (a.id === b.id && a.lv === b.lv && a.lv < MAX_LV && (a.fresh || b.fresh)) {
+          const before = G.hand.map(c => ({ id: c.id, lv: c.lv }));
+          a.lv++;
+          a.fresh = true;                      // 연쇄 합성 허용
+          G.hand.splice(i + 1, 1);
+          G.stats.merges++; G.stats.autoMerges++;
+          G.on('autoMerge', { i, before, after: G.hand.map(c => ({ id: c.id, lv: c.lv })) });
+          found = true;
+          break;
+        }
+      }
+    }
+    G.hand.forEach(c => { delete c.fresh; });
+  }
+
+  /* ---------- 전투 흐름 ---------- */
+  function startBattle(G, enemyKey) {
+    const def = ENEMIES[enemyKey];
+    G.E = { key: enemyKey, def, hp: def.hp, maxHp: def.hp, block: 0, str: 0, poison: 0, burn: 0, weak: 0, vuln: 0, moveIdx: 0 };
+    Object.assign(G.P, { block: 0, energy: 0, str: 0, dex: 0, tempStr: 0, thorns: 0, tempThorns: 0, poison: 0, weak: 0, vuln: 0,
+      charge: 0, vulnAmp: 0, poisonAmp: 0, burnAmp: 0, bonusEnergy: 0, nextEnergy: 0, nextDraw: 0, bonusDraw: 0, tempCombo: 0, turnPlayed: 0 });
+    // 전투 중 카드는 { id, lv } 객체 (합성 레벨은 전투가 끝나면 사라짐)
+    G.draw = shuffle(G.deck.map(id => ({ id, lv: 1 }))); G.discard = []; G.exhaust = []; G.hand = [];
+    G.inBattle = true;
+    return startPlayerTurn(G);
+  }
+
+  function startPlayerTurn(G) {
+    const P = G.P;
+    P.block = 0;                               // 방어도는 내 턴 시작 시 초기화
+    if (P.poison > 0) {
+      const r = applyDamage(P, P.poison, true); P.poison--; G.stats.taken += r.dmg;
+      G.on('playerHit', { ...r, poison: true });
+      if (P.hp <= 0) { G.inBattle = false; return 'lose'; }
+    }
+    P.energy = maxEnergy(G) + P.nextEnergy;
+    P.nextEnergy = 0;
+    P.turnPlayed = 0;
+    G.stats.turns++;
+    const draw = CFG.DRAW + P.bonusDraw + P.nextDraw;
+    P.nextDraw = 0;
+    drawCards(G, draw);
+    snapTurn(G);                             // 되돌리기 기준점
+    return null;
+  }
+
+  function maxEnergy(G) { return CFG.ENERGY + (G.P.bonusEnergy || 0); }
+  // X 비용 카드는 에너지가 1 이상 있어야 쓸 수 있다
+  const needEnergy = c => c.cost === 'X' ? 1 : c.cost;
+  function canPlay(G, idx) {
+    const card = G.hand[idx];
+    return !!card && G.inBattle && G.P.energy >= needEnergy(CARDS[card.id]);
+  }
+
+  function playCard(G, idx) {
+    if (!canPlay(G, idx)) return null;
+    const card = G.hand[idx];
+    const c = CARDS[card.id];
+    const x = c.cost === 'X' ? G.P.energy : 0;
+    G.P.energy -= c.cost === 'X' ? x : c.cost;
+    G.hand.splice(idx, 1);
+    const left = G.hand[idx - 1], right = G.hand[idx];   // 사용한 카드 양옆에 있던 두 장
+    G.turnActions++;
+    G.stats.used[c.type]++;
+    const combo = G.P.tempCombo;                         // 연계는 이 카드 다음부터 발동
+    c.play(G, scaler(card.lv), x, card.lv);
+    if (c.tag === 'lightning' && !c.noCharge && G.E.hp > 0) buffSelf(G, 'charge', 1);
+    if (combo > 0 && G.E.hp > 0) attack(G, combo);
+    G.P.turnPlayed++;
+    (c.exhaust ? G.exhaust : G.discard).push(card);
+    if (G.E.hp <= 0) { G.inBattle = false; return 'win'; }
+    // 카드를 써서 같은 카드 두 장이 나란히 붙으면 무료 자동 합성
+    const li = G.hand.indexOf(left);
+    if (left && right && li >= 0 && G.hand[li + 1] === right && left.id === right.id && left.lv === right.lv && left.lv < MAX_LV) {
+      left.fresh = right.fresh = true;
+      autoMerge(G);
+    }
+    return null;
+  }
+
+  /* ---------- 합성 / 손패 이동 ---------- */
+  function canMerge(G, a, b) {
+    const x = G.hand[a], y = G.hand[b];
+    return G.inBattle && a !== b && !!x && !!y && x.id === y.id && x.lv === y.lv && x.lv < MAX_LV;
+  }
+  // 드래그 합성: from 카드를 to 카드에 겹침 → to 카드가 레벨업, 에너지 소모.
+  // 합성된 카드의 새 위치를 돌려줌 (실패 시 -1)
+  function mergeCards(G, from, to) {
+    if (!canMerge(G, from, to) || G.P.energy < CFG.MERGE_ENERGY) return -1;
+    G.P.energy -= CFG.MERGE_ENERGY;
+    G.hand[to].lv++;
+    G.hand.splice(from, 1);
+    G.stats.merges++;
+    G.turnActions++;
+    return from < to ? to - 1 : to;
+  }
+  function moveCard(G, from, to) {
+    if (from === to || !G.hand[from]) return;
+    const [c] = G.hand.splice(from, 1);
+    G.turnActions++;
+    G.hand.splice(Math.max(0, Math.min(to, G.hand.length)), 0, c);
+  }
+
+  /* ---------- 되돌리기: 이번 턴에 한 카드 사용·합성·이동을 모두 취소 ---------- */
+  const clonePile = pile => pile.map(c => ({ ...c }));
+  function snapTurn(G) {
+    G.turnSnap = {
+      P: { ...G.P }, E: { ...G.E },
+      draw: clonePile(G.draw), discard: clonePile(G.discard), exhaust: clonePile(G.exhaust), hand: clonePile(G.hand),
+      stats: JSON.parse(JSON.stringify(G.stats)),
+    };
+    G.turnActions = 0;
+  }
+  function canUndo(G) { return !!(G.inBattle && G.turnSnap && G.turnActions > 0); }
+  function undoTurn(G) {
+    if (!canUndo(G)) return false;
+    const s = G.turnSnap;
+    Object.assign(G.P, s.P);
+    Object.assign(G.E, s.E);
+    G.draw = clonePile(s.draw); G.discard = clonePile(s.discard); G.exhaust = clonePile(s.exhaust); G.hand = clonePile(s.hand);
+    G.stats = JSON.parse(JSON.stringify(s.stats));
+    G.turnActions = 0;
+    return true;
+  }
+
+  function endPlayerTurn(G) {
+    G.discard.push(...G.hand);
+    G.hand = [];
+    G.P.tempStr = 0;
+    G.P.tempCombo = 0;
+  }
+
+  // 적 턴 시작: 방어도 초기화, 독·화상 피해
+  function enemyTicks(G) {
+    const E = G.E;
+    E.block = 0;
+    let ticked = false;
+    if (E.poison > 0) { poisonTick(G, true); ticked = true; }
+    if (E.burn > 0)   { const r = applyDamage(E, CFG.BURN_DMG + (G.P.burnAmp || 0), true); E.burn--; G.stats.dealt += r.dmg; G.on('enemyHit', { ...r, burn: true }); ticked = true; }
+    if (E.hp <= 0) { G.inBattle = false; return 'win'; }
+    return ticked ? 'ticked' : null;
+  }
+
+  function currentMove(G) { const m = G.E.def.moves; return m[G.E.moveIdx % m.length]; }
+
+  function enemyAct(G) {
+    const E = G.E, P = G.P;
+    const mv = currentMove(G);
+    for (const a of mv.acts) {
+      if (a.t === 'atk') {
+        for (let i = 0; i < (a.n || 1); i++) {
+          const r = applyDamage(P, atkDamage(a.v, E, P));
+          G.stats.taken += r.dmg;
+          G.on('playerHit', r);
+          if (P.hp <= 0) { G.inBattle = false; return 'lose'; }
+          const th = P.thorns + P.tempThorns;
+          if (th > 0) {
+            const rr = applyDamage(E, th, true); G.stats.dealt += rr.dmg;
+            G.on('enemyHit', { ...rr, thorns: true });
+            if (E.hp <= 0) { G.inBattle = false; return 'win'; }
+          }
+        }
+      } else if (a.t === 'block') { E.block += a.v; G.on('enemyBlock', a.v); }
+      else if (a.t === 'str')     { E.str += a.v; G.on('enemyBuff', a.v); }
+      else                        { P[a.t] += a.v; G.on('playerStatus', { s: a.t, v: a.v }); }
+    }
+    return null;
+  }
+
+  function endRound(G) {
+    for (const X of [G.P, G.E]) { X.weak = Math.max(0, X.weak - 1); X.vuln = Math.max(0, X.vuln - 1); }
+    G.P.tempThorns = 0;
+    G.E.moveIdx++;
+  }
+
+  // 시뮬레이션용: 적 턴 전체를 한 번에
+  function runEnemyTurn(G) {
+    endPlayerTurn(G);
+    let r = enemyTicks(G); if (r === 'win') return 'win';
+    r = enemyAct(G); if (r) return r;
+    endRound(G);
+    return startPlayerTurn(G);
+  }
+
+  function intents(G) {
+    const E = G.E, P = G.P, mv = currentMove(G);
+    const items = mv.acts.map(a => {
+      if (a.t === 'atk')   return { cls: 'atk',  icon: 'sword',  text: `${atkDamage(a.v, E, P)}${a.n > 1 ? ' × ' + a.n : ''}` };
+      if (a.t === 'block') return { cls: 'blk',  icon: 'shield', text: `방어 ${a.v}` };
+      if (a.t === 'str')   return { cls: 'buff', icon: 'up',     text: `힘 +${a.v}` };
+      const s = STATUS_INFO[a.t];
+      return { cls: 'debuff', icon: 'skull', text: `${s.name} ${a.v}` };
+    });
+    return { name: mv.name, items };
+  }
+
+  // 지금 덱의 주력 계열 (직접 얻은 카드에 가중치, 없으면 null)
+  function mainTag(G) {
+    const n = {};
+    G.deck.forEach(id => { const t = CARDS[id].tag; if (t) n[t] = (n[t] || 0) + 1; });
+    G.acquired.forEach(id => { const t = CARDS[id].tag; if (t && G.deck.includes(id)) n[t] = (n[t] || 0) + 1; });
+    const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    return best && n[best] >= 3 ? best : null;
+  }
+  // 보상 후보: 무작위, 단 주력 계열이 있으면 그 계열 카드를 1장 이상 포함
+  function rewardOptions(G) {
+    const opts = shuffle(REWARD_POOL.slice()).slice(0, CFG.REWARD_CHOICES);
+    const tag = G && mainTag(G);
+    if (tag && !opts.some(id => CARDS[id].tag === tag)) {
+      const pick = shuffle(REWARD_POOL.filter(id => CARDS[id].tag === tag))[0];
+      if (pick) opts[opts.length - 1] = pick;
+    }
+    return opts;
+  }
+  function addCard(G, cid) { G.deck.push(cid); G.acquired.push(cid); }
+  function canRemove(G) { return G.deck.length > CFG.MIN_DECK; }
+  function removeCard(G, cid) {
+    const i = G.deck.indexOf(cid);
+    if (i < 0 || !canRemove(G)) return false;
+    G.deck.splice(i, 1); G.removed.push(cid);
+    return true;
+  }
+  function rest(G) { const b = G.P.hp; G.P.hp = Math.min(G.P.maxHp, G.P.hp + CFG.REST_HEAL); return G.P.hp - b; }
+
+  return {
+    CFG, CARDS, ENEMIES, STAGES, STATUS_INFO, TYPE_LABEL, TAG_LABEL, REWARD_POOL, maxEnergy, mainTag, canRemove, removeCard,
+    newRun, startBattle, startPlayerTurn, canPlay, playCard, endPlayerTurn, enemyTicks, enemyAct, endRound,
+    runEnemyTurn, intents, currentMove, rewardOptions, addCard, rest, atkDamage,
+    MAX_LV, LV_MULT, scaler, cardName, canMerge, mergeCards, moveCard, canUndo, undoTurn,
+  };
+})();
+</script>
+
+<!-- =========================================================
+     화면 / 모션 / 입력
+     ========================================================= -->
+<script>
+const { CFG, CARDS, ENEMIES, STAGES, STATUS_INFO, TYPE_LABEL, TAG_LABEL } = Core;
+let G = null;
+let busy = false;
+let startTime = 0, endTime = 0, timerHandle = null;
+let fxQueue = [];
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function fmtTime(ms) { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+function showScreen(id) {
+  ['screen-start', 'battle', 'screen-reward', 'screen-rest', 'screen-result'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+}
+function log(msg) { $('log').innerHTML = msg; }
+async function banner(b1, b2, b3, ms = 1100) {
+  $('banner-1').textContent = b1; $('banner-2').textContent = b2; $('banner-3').textContent = b3 || '';
+  $('banner').classList.remove('hidden');
+  await wait(ms);
+  $('banner').classList.add('hidden');
+}
+
+/* =========================================================
+   모션 효과
+   ========================================================= */
+// 같은 애니메이션을 연달아 재생할 수 있도록 클래스를 뺐다가 다시 붙인다
+function anim(el, cls, ms = 500) {
+  el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls);
+  clearTimeout(el['_t_' + cls]);
+  el['_t_' + cls] = setTimeout(() => el.classList.remove(cls), ms);
+}
+function addFx(parent, html, ms) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html.trim();
+  const el = wrap.firstChild;
+  parent.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+  return el;
+}
+function floatText(zone, text, cls) {
+  const el = document.createElement('div');
+  el.className = 'float ' + cls;
+  el.textContent = text;
+  el.style.left = (34 + Math.random() * 26) + '%';
+  el.style.top = (28 + Math.random() * 18) + '%';
+  zone.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+// 칼 궤적
+function fxSlash() {
+  const rot = -20 + Math.random() * 40;
+  addFx($('enemy-body'), `
+    <svg class="fx fx-slash" viewBox="0 0 100 100" style="transform: rotate(${rot}deg)">
+      <path d="M8 82 Q46 34 94 14" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round"
+            style="filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #ffb0b0)"/>
+    </svg>`, 400);
+}
+// 방패 이미지
+function fxShield(parent, enemy) {
+  const fill = enemy ? 'rgba(160,160,180,.35)' : 'rgba(74,143,224,.4)';
+  const stroke = enemy ? '#d8d8e8' : '#9cc6ff';
+  addFx(parent, `
+    <svg class="fx fx-shield" viewBox="0 0 100 120">
+      <path d="M50 4 L94 18 Q96 78 50 116 Q4 78 6 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="5"/>
+      <path d="M50 16 L84 27 Q85 74 50 104 Q15 74 16 27 Z" fill="none" stroke="${stroke}" stroke-width="2" opacity=".7"/>
+      <path d="M50 30 V92 M28 52 H72" stroke="#e7c35a" stroke-width="6" stroke-linecap="round"/>
+    </svg>`, 800);
+}
+// 번개
+function fxBolt() {
+  const body = $('enemy-body');
+  addFx(body, `
+    <svg class="fx fx-bolt" viewBox="0 0 80 340" preserveAspectRatio="none">
+      <polyline points="44,0 26,96 52,108 22,206 50,214 34,340" fill="none" stroke="#fffbe0" stroke-width="7" stroke-linejoin="miter"/>
+      <polyline points="44,0 26,96 52,108 22,206 50,214 34,340" fill="none" stroke="#ffe14a" stroke-width="3"/>
+      <polyline points="26,96 8,150 18,160 4,210" fill="none" stroke="#ffe14a" stroke-width="2.5" opacity=".85"/>
+    </svg>`, 550);
+  addFx($('arena'), `<div class="fx-flash"></div>`, 300);
+  setTimeout(() => addFx(body, `<div class="fx fx-spark"></div>`, 500), 70);
+}
+// 독·화상·상태이상 연기
+const PUFF_COLOR = {
+  poison: 'rgba(110,220,90,.75)', burn: 'rgba(255,130,40,.8)', vuln: 'rgba(220,90,200,.7)',
+  weak: 'rgba(150,170,120,.7)', thorns: 'rgba(120,200,100,.6)',
+};
+function fxPuff(parent, kind) {
+  const c = PUFF_COLOR[kind] || 'rgba(200,200,200,.6)';
+  addFx(parent, `<div class="fx fx-puff" style="background: radial-gradient(circle, ${c} 0%, transparent 70%)"></div>`, 600);
+}
+
+/* ---------- 코어 이벤트를 모아 두었다가 순서대로 재생 ---------- */
+function onEvent(evt, d) {
+  // 이벤트가 일어난 순간의 수치를 함께 저장 → 타격 시점에 맞춰 체력바 갱신
+  fxQueue.push({ evt, d, snap: { E: { ...G.E }, P: { ...G.P } } });
+}
+
+async function flushFx(source) {
+  const q = fxQueue; fxQueue = [];
+  for (const item of q) await playFx(item, source);
+}
+
+async function playFx({ evt, d, snap }, source) {
+  const kw = $('knight-wrap'), sprite = $('enemy-sprite'), body = $('enemy-body');
+  const ez = $('enemy-zone'), pz = $('player-zone');
+  const apply = () => renderStats(snap);
+  switch (evt) {
+    case 'autoMerge':
+      await animAutoMerge(d);
+      break;
+    case 'enemyHit': {
+      const dmgLabel = d.dmg > 0 ? `-${d.dmg}` : (d.blocked > 0 ? `막힘 ${d.blocked}` : '0');
+      const dmgCls = d.dmg > 0 ? 'dmg' : 'blk';
+      if (d.poison || d.burn) {
+        fxPuff(body, d.poison ? 'poison' : 'burn');
+        apply(); anim(sprite, 'hit', 300);
+        floatText(ez, `${dmgLabel} ${d.poison ? '독' : '화상'}`, dmgCls);
+        await wait(420);
+      } else if (d.thorns) {
+        fxPuff(body, 'thorns');
+        apply(); anim(sprite, 'hit', 300);
+        floatText(ez, `${dmgLabel} 가시`, dmgCls);
+        await wait(280);
+      } else if (CARDS[source] && CARDS[source].tag === 'lightning') {
+        fxBolt();
+        await wait(90);
+        apply(); anim(sprite, 'hit', 300);
+        floatText(ez, dmgLabel, dmgCls);
+        await wait(450);
+      } else {
+        anim(kw, 'lunge', 340);          // 기사가 앞으로 뛰어들며 칼을 휘두름
+        await wait(150);
+        fxSlash();
+        apply(); anim(sprite, 'hit', 300);
+        floatText(ez, dmgLabel, dmgCls);
+        await wait(230);
+      }
+      break;
+    }
+    case 'playerBlock':
+      anim(kw, 'guard', 500); fxShield(kw);
+      apply(); floatText(pz, `방어 +${d}`, 'blk');
+      await wait(380); break;
+    case 'playerBuff':
+      anim(kw, 'aura', 600); apply();
+      floatText(pz, `${STATUS_INFO[d.s].name} +${d.v}`, 'buff');
+      await wait(350); break;
+    case 'energy':
+      anim(kw, 'aura', 600); apply(); floatText(pz, `에너지 +${d}`, 'buff');
+      await wait(350); break;
+    case 'playerHeal':
+      anim(kw, 'healglow', 600); apply(); floatText(pz, `체력 +${d}`, 'heal');
+      await wait(350); break;
+    case 'enemyStatus':
+      fxPuff(body, d.s); apply(); anim(sprite, 'hit', 300);
+      floatText(ez, `${STATUS_INFO[d.s].name} ${d.v}`, 'debuff');
+      await wait(330); break;
+    case 'enemyBlock':
+      fxShield(body, true); apply(); floatText(ez, `방어 +${d}`, 'blk');
+      await wait(380); break;
+    case 'enemyBuff':
+      anim(sprite, 'rage', 500); apply(); floatText(ez, `힘 +${d}`, 'buff');
+      await wait(400); break;
+    case 'playerStatus':
+      fxPuff(kw, d.s); apply();
+      floatText(pz, `${STATUS_INFO[d.s].name} ${d.v}`, 'dmg');
+      await wait(350); break;
+    case 'playerHit':
+      if (d.poison) {
+        fxPuff(kw, 'poison'); apply(); anim(kw, 'hurt', 400);
+        floatText(pz, `-${d.dmg} 독`, 'dmg');
+        await wait(420);
+      } else {
+        anim(sprite, 'lunge', 380);      // 몬스터가 기사에게 달려듦
+        await wait(160);
+        apply();
+        if (d.dmg > 0) { anim(kw, 'hurt', 400); floatText(pz, `-${d.dmg}`, 'dmg'); }
+        else { anim(kw, 'guard', 500); fxShield(kw); floatText(pz, '막음', 'blk'); }
+        await wait(300);
+      }
+      break;
+  }
+}
+
+/* ---------- 선 아이콘 (24×24, 선 1.5, 글자 색을 따름) ---------- */
+const SHIELD_D = 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z';
+const SWORD_D = '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>';
+const HEART_D = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
+const ICON_PATHS = {
+  sword: SWORD_D,
+  swords: SWORD_D + '<path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/>',
+  hammer: '<path d="m15 12-8.5 8.5a2.12 2.12 0 1 1-3-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/>',
+  wind: '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+  axe: '<path d="m14 12-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"/><path d="M15 13 9 7l4-4 6 6h3a8 8 0 0 1-7 7z"/>',
+  shield: `<path d="${SHIELD_D}"/>`,
+  shieldArrow: `<path d="${SHIELD_D}"/><path d="M8.5 12h7"/><path d="m12.5 9 3 3-3 3"/>`,
+  shieldPlus: `<path d="${SHIELD_D}"/><path d="M9 12h6"/><path d="M12 9v6"/>`,
+  shieldThorn: `<path d="${SHIELD_D}"/><path d="M1.5 8.5 4 9.5M22.5 8.5 20 9.5M2.5 15 4.5 14.5M21.5 15 19.5 14.5"/>`,
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  castle: '<path d="M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"/><path d="M18 11V4H6v7"/><path d="M15 22v-4a3 3 0 0 0-6 0v4"/><path d="M22 11V9M2 11V9M6 4V2M18 4V2M10 4V2M14 4V2"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  flask: '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  crosshair: '<circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/>',
+  skull: '<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/>',
+  up: '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
+  burst: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>',
+  scroll: '<path d="M15 12h-5M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+  battery: '<rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><path d="M10 9.5v5M7.5 12h5"/>',
+  heart: `<path d="${HEART_D}"/>`,
+  heartPlus: `<path d="${HEART_D}"/><path d="M12 8.5v5M9.5 11h5"/>`,
+  droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  crack: '<circle cx="12" cy="12" r="10"/><path d="m12 2-2 7 4 3-2 10"/>',
+  shards: '<path d="m3 3 6 2-2 6z"/><path d="m21 4-4 7-5-3z"/><path d="m5 21 3-7 6 3z"/><path d="m20 20-6-2 3-5z"/>',
+  biohazard: '<circle cx="12" cy="12" r="2"/><path d="M12 10V3M10.3 13 4.2 16.5M13.7 13l6.1 3.5"/><circle cx="12" cy="12" r="9"/>',
+  spark: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>',
+  fastForward: '<path d="M13 19V5l9 7z"/><path d="M2 19V5l9 7z"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+};
+function icon(name) {
+  return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+}
+const CARD_ICON = {
+  slash: 'sword', twin: 'swords', bash: 'hammer', flurry: 'wind', execute: 'axe', shieldbash: 'shieldArrow', thunder: 'zap',
+  defend: 'shield', ironwall: 'castle', counter: 'repeat', thornmail: 'shieldThorn',
+  poisonblade: 'flask', fireball: 'flame', expose: 'crosshair', intimidate: 'skull',
+  focus: 'up', resolve: 'shieldPlus', rage: 'burst',
+  plan: 'scroll', meditate: 'battery', heal: 'heartPlus',
+  rend: 'swords', crack: 'crack', weakspot: 'target', shatter: 'shards',
+  toxiccloud: 'cloud', venomfang: 'droplet', catalyst: 'flask', plague: 'biohazard', toxicburst: 'burst',
+  ember: 'flame', flamewall: 'shieldThorn', combust: 'flame', inferno: 'up', firestorm: 'wind',
+  spark: 'spark', chain: 'zap', storm: 'cloud', discharge: 'zap', staticfield: 'battery',
+  quickjab: 'sword', momentum: 'fastForward', flowstate: 'waves', adrenaline: 'rocket',
+  battery: 'battery', overclock: 'gauge', whirlwind: 'wind',
+};
+
+/* =========================================================
+   도트 그래픽: 몬스터 스프라이트 + 던전 배경
+   도형으로 픽셀을 채운 뒤 테두리를 자동으로 그려 SVG로 출력
+   ========================================================= */
+function pixelRects(w, h, palette, draw) {
+  const g = Array.from({ length: h }, () => Array(w).fill(null));
+  const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+  const api = {
+    p(x, y, c) { if (inside(x, y)) g[y][x] = c; },
+    r(x, y, ww, hh, c) { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) api.p(x + i, y + j, c); },
+    line(x0, y0, x1, y1, c, t = 1) {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+      for (let s = 0; s <= n; s++) {
+        const x = Math.round(x0 + (x1 - x0) * s / n), y = Math.round(y0 + (y1 - y0) * s / n);
+        api.r(x, y, t, 1, c);
+      }
+    },
+    ell(cx, cy, rx, ry, c) {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++)
+          if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) api.p(x, y, c);
+    },
+    clear(x, y) { if (inside(x, y)) g[y][x] = null; },
+    mirror() { for (let y = 0; y < h; y++) for (let x = 0; x < w / 2; x++) g[y][w - 1 - x] = g[y][x]; },
+  };
+  draw(api);
+  // 자동 테두리: 채워진 픽셀과 맞닿은 빈 칸을 외곽선 색으로
+  const out = g.map(row => row.slice());
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (g[y][x]) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inside(x + dx, y + dy) && g[y + dy][x + dx])) out[y][x] = 'k';
+  }
+  // 같은 색이 이어지는 가로 줄을 rect 하나로 묶어 SVG 생성
+  let rects = '';
+  for (let y = 0; y < h; y++) {
+    let x = 0;
+    while (x < w) {
+      const c = out[y][x];
+      if (!c) { x++; continue; }
+      let run = 1;
+      while (x + run < w && out[y][x + run] === c) run++;
+      rects += `<rect x="${x}" y="${y}" width="${run}" height="1" fill="${palette[c]}"/>`;
+      x += run;
+    }
+  }
+  return rects;
+}
+function pixelSprite(w, h, palette, draw) {
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges">${pixelRects(w, h, palette, draw)}</svg>`;
+}
+
+const PIXEL_MONSTERS = {
+  // 동굴 박쥐: 공중에 떠 있도록 아래쪽을 비워 둠
+  bat: () => pixelSprite(30, 32, {
+    k: '#140e10', d: '#3a2a2e', m: '#5e434a', b: '#4b3539', l: '#6d5157', r: '#ff4d3f', w: '#efe9de',
+  }, d => {
+    for (let x = 0; x <= 11; x++) {
+      const top = 4 + Math.round(x * 3 / 11);
+      const bottom = [10, 11, 11, 9, 12, 13, 13, 11, 14, 14, 14, 13][x];
+      for (let y = top; y <= bottom; y++) d.p(x, y, 'd');
+    }
+    d.line(11, 8, 1, 5, 'm'); d.line(11, 9, 4, 12, 'm'); d.line(11, 10, 8, 13, 'm');
+    d.r(11, 3, 4, 5, 'b'); d.p(11, 1, 'b'); d.r(11, 2, 2, 1, 'b');
+    d.r(11, 8, 4, 8, 'b'); d.r(13, 10, 2, 5, 'l'); d.clear(11, 15);
+    d.p(13, 5, 'r'); d.p(13, 8, 'w');
+    d.p(13, 16, 'b');
+    d.mirror();
+  }),
+
+  // 해골 병사: 녹슨 검(왼쪽)과 낡은 나무 방패(오른쪽)
+  skeleton: () => pixelSprite(30, 38, {
+    k: '#17140f', w: '#e6dfd0', s: '#a89f8b', e: '#120f0d', r: '#ff4d3f',
+    t: '#9a8f7c', T: '#6b6152', g: '#7a6440', h: '#5a4630', H: '#3b2d1e', n: '#a39a88',
+  }, d => {
+    d.r(10, 1, 10, 6, 'w'); d.clear(10, 1); d.clear(19, 1);
+    d.r(10, 6, 10, 1, 's');
+    d.r(11, 7, 8, 2, 'w');
+    d.r(11, 3, 3, 2, 'e'); d.r(16, 3, 3, 2, 'e'); d.p(12, 4, 'r'); d.p(17, 4, 'r');
+    d.r(14, 5, 2, 1, 'e');
+    d.p(12, 8, 'e'); d.p(14, 8, 'e'); d.p(16, 8, 'e');
+    d.r(14, 9, 2, 1, 's');
+    d.r(9, 10, 12, 1, 'w');
+    for (const y of [12, 14, 16]) d.r(10, y, 10, 1, 'w');
+    d.r(14, 11, 2, 9, 's'); for (const y of [12, 14, 16]) d.r(14, y, 2, 1, 'w');
+    d.r(11, 20, 8, 2, 'w'); d.r(12, 22, 6, 1, 's');
+    d.r(11, 23, 2, 6, 'w'); d.r(17, 23, 2, 6, 'w');
+    d.r(10, 28, 3, 2, 's'); d.r(17, 28, 3, 2, 's');
+    d.r(11, 30, 2, 6, 'w'); d.r(17, 30, 2, 6, 'w');
+    d.r(9, 36, 4, 1, 's'); d.r(17, 36, 4, 1, 's');
+    // 왼팔과 녹슨 검
+    d.line(9, 11, 6, 15, 'w'); d.line(6, 15, 5, 19, 'w');
+    d.line(5, 16, 2, 3, 't', 2); d.line(6, 16, 3, 3, 'T');
+    d.r(2, 17, 7, 1, 'g'); d.r(5, 18, 1, 3, 'g'); d.p(5, 21, 's');
+    // 오른팔과 방패
+    d.line(20, 11, 23, 14, 'w'); d.line(23, 14, 23, 17, 'w');
+    d.ell(24.5, 19, 5, 6, 'h'); d.ell(24.5, 19, 3, 4, 'H');
+    d.r(24, 13, 1, 13, 'H'); d.r(23, 18, 3, 3, 'n');
+  }),
+
+  // 저주받은 골렘: 이끼 낀 바위 몸통, 가슴의 호박색 룬
+  golem: () => pixelSprite(34, 32, {
+    k: '#1c1915', s: '#6b655b', S: '#524c44', L: '#878073', a: '#f0c060', A: '#b8862e', m: '#56643c',
+  }, d => {
+    d.r(10, 25, 5, 6, 'S'); d.r(10, 25, 5, 1, 's');
+    d.r(9, 9, 8, 16, 's'); d.clear(9, 9); d.clear(9, 24);
+    d.r(10, 9, 7, 1, 'L'); d.r(10, 22, 7, 2, 'S');
+    d.line(11, 12, 12, 16, 'S'); d.line(12, 16, 11, 19, 'S');
+    d.r(13, 2, 4, 6, 'L'); d.r(13, 3, 4, 4, 's'); d.p(14, 4, 'a'); d.p(15, 4, 'a');
+    d.r(4, 7, 7, 6, 's'); d.r(5, 7, 5, 1, 'L'); d.r(5, 6, 3, 1, 'm'); d.p(4, 7, 'm'); d.p(6, 6, 'm');
+    d.r(3, 12, 5, 8, 'S');
+    d.r(1, 19, 7, 6, 's'); d.r(2, 19, 5, 1, 'L'); d.r(1, 24, 7, 1, 'S');
+    d.p(16, 13, 'A'); d.r(15, 14, 2, 1, 'a'); d.r(14, 15, 3, 1, 'a'); d.r(15, 16, 2, 1, 'a'); d.p(16, 17, 'A');
+    d.mirror();
+  }),
+
+  // 타락한 수호자: 기사와 같은 십자 문장의 방패, 저주의 보라 균열
+  boss: () => pixelSprite(40, 46, {
+    k: '#0d0b10', i: '#4a4552', I: '#6e687a', d: '#2b2832', c: '#2a2133', C: '#3d2f4c',
+    p: '#b48cf0', P: '#e2ccff', b: '#8f8a99', B: '#cdc8d6', g: '#5a5466', h: '#26304a', H: '#34436a',
+    o: '#b39a5c', O: '#c9ad62',
+  }, d => {
+    for (let y = 11; y <= 43; y++) {
+      const spread = Math.floor((y - 11) / 6);
+      d.r(12 - spread, y, 16 + spread * 2, 1, 'c');
+      d.p(12 - spread, y, 'C');
+    }
+    for (let x = 6; x < 34; x++) if (x % 4 < 2) d.p(x, 44, 'c');
+    d.r(15, 32, 4, 11, 'd'); d.r(21, 32, 4, 11, 'd');
+    d.r(14, 43, 6, 2, 'i'); d.r(20, 43, 6, 2, 'i');
+    d.r(13, 12, 14, 21, 'i'); d.r(13, 12, 2, 21, 'I'); d.r(25, 12, 2, 21, 'd');
+    d.r(13, 29, 14, 2, 'g'); d.r(19, 29, 2, 2, 'o');
+    d.line(20, 14, 18, 19, 'p'); d.line(18, 19, 21, 23, 'p'); d.line(21, 23, 19, 27, 'p'); d.line(16, 17, 18, 19, 'p');
+    d.r(8, 11, 6, 4, 'i'); d.r(8, 11, 6, 1, 'I');
+    d.r(26, 11, 6, 4, 'i'); d.r(26, 11, 6, 1, 'I');
+    d.r(15, 2, 10, 9, 'i'); d.r(15, 2, 2, 9, 'I'); d.r(15, 10, 10, 1, 'd');
+    d.r(15, 5, 10, 1, 'k'); d.p(17, 5, 'P'); d.p(22, 5, 'P');
+    d.p(14, 1, 'I'); d.p(13, 0, 'I'); d.p(25, 1, 'I'); d.p(26, 0, 'I');
+    // 왼팔과 대검
+    d.r(9, 15, 4, 8, 'i'); d.r(8, 22, 5, 3, 'd');
+    d.p(10, 18, 'o'); d.r(10, 19, 1, 3, 'g');
+    d.r(5, 25, 11, 1, 'g');
+    d.r(9, 26, 3, 16, 'b'); d.r(9, 26, 1, 16, 'B'); d.p(10, 42, 'b');
+    // 오른팔과 방패
+    d.r(27, 15, 4, 6, 'i');
+    for (let y = 17; y <= 37; y++) {
+      const hw = y < 30 ? 6 : 6 - (y - 29);
+      if (hw < 0) continue;
+      d.r(32 - hw, y, hw * 2 + 1, 1, 'o');
+      if (hw >= 1 && y > 17) d.r(32 - hw + 1, y, hw * 2 - 1, 1, y < 22 ? 'H' : 'h');
+    }
+    d.r(32, 19, 1, 15, 'O'); d.r(28, 24, 9, 1, 'O');
+    d.line(34, 17, 31, 22, 'p'); d.line(31, 22, 34, 27, 'p'); d.line(34, 27, 30, 34, 'p');
+  }),
+};
+const MONSTER_SVG = {};
+for (const k in PIXEL_MONSTERS) MONSTER_SVG[k] = PIXEL_MONSTERS[k]();
+
+/* ---------- 도트 기사: 몸 / 칼 든 팔 / 방패를 따로 그려서 모션을 유지 ---------- */
+const KNIGHT_PAL = {
+  k: '#101216', L: '#e4e9f1', s: '#a3aec0', S: '#667185', D: '#3d4453',
+  c: '#8a1c28', C: '#5a0f18', r: '#cf2f3c', o: '#e7c35a', O: '#a8852f',
+  b: '#3b6fb0', B: '#25497d', l: '#5a3a1a', v: '#0b0c0f', W: '#f6f8fc', w: '#aab6c8',
+};
+const KW = 30, KH = 40;
+const KNIGHT_SVG = `<svg id="knight" viewBox="0 0 ${KW} ${KH}" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges" aria-label="기사">
+  <rect x="7" y="39" width="17" height="1" fill="rgba(0,0,0,.5)"/>
+  <g id="k-body">${pixelRects(KW, KH, KNIGHT_PAL, d => {
+    for (let y = 13; y <= 36; y++) {                          // 망토
+      const x0 = 9 - Math.floor((y - 13) / 5);
+      d.r(x0, y, 12 - x0, 1, 'c'); d.p(x0, y, 'C');
+    }
+    d.r(11, 28, 3, 9, 'S'); d.r(11, 28, 1, 9, 's');          // 다리
+    d.r(15, 28, 3, 9, 'S'); d.r(15, 28, 1, 9, 's');
+    d.r(10, 37, 5, 2, 'D'); d.r(15, 37, 6, 2, 'D');
+    d.r(10, 14, 9, 14, 's'); d.r(10, 14, 2, 13, 'L'); d.r(17, 14, 2, 14, 'S');   // 몸통
+    d.r(14, 15, 1, 10, 'S');
+    d.r(10, 25, 9, 2, 'l'); d.r(14, 25, 1, 2, 'o');
+    d.r(13, 13, 4, 1, 'S');                                  // 목
+    d.r(11, 5, 8, 8, 's'); d.clear(11, 5); d.clear(18, 5);    // 투구
+    d.r(11, 6, 2, 6, 'L'); d.r(12, 5, 2, 1, 'L'); d.r(17, 6, 2, 6, 'S');
+    d.r(15, 8, 4, 1, 'v'); d.p(16, 10, 'D'); d.p(18, 10, 'D');
+    d.r(12, 2, 3, 3, 'r'); d.r(13, 1, 3, 1, 'r'); d.p(11, 3, 'r'); d.p(10, 4, 'r');   // 깃털
+  })}</g>
+  <g id="k-sword">${pixelRects(KW, KH, KNIGHT_PAL, d => {
+    d.line(17, 15, 21, 19, 'S', 2);                            // 팔
+    d.r(23, 4, 2, 15, 'W'); d.r(24, 4, 1, 15, 'w'); d.p(23, 3, 'W');   // 칼날
+    d.r(20, 19, 7, 1, 'o');                                   // 코등이
+    d.r(23, 20, 2, 3, 'l'); d.r(23, 23, 2, 1, 'o');
+    d.r(21, 20, 3, 3, 'D');                                   // 손
+  })}</g>
+  <g id="k-shield">${pixelRects(KW, KH, KNIGHT_PAL, d => {
+    for (let y = 15; y <= 30; y++) {
+      const hw = y < 25 ? 4 : 4 - (y - 24);
+      if (hw < 0) continue;
+      d.r(10 - hw, y, hw * 2 + 2, 1, 'o');
+      if (hw >= 1 && y > 15) d.r(10 - hw + 1, y, hw * 2, 1, y > 21 ? 'B' : 'b');
+    }
+    d.r(10, 17, 2, 10, 'o'); d.r(7, 20, 8, 2, 'o');          // 십자 문장
+  })}</g>
+</svg>`;
+
+/* ---------- 도트 던전 배경 (캔버스) ---------- */
+const BG_W = 240, BG_H = 96, FLOOR_Y = 64;
+const TORCHES = [[44, 24], [196, 24]];
+function drawDungeon(canvas) {
+  canvas.width = BG_W; canvas.height = BG_H;
+  const ctx = canvas.getContext('2d');
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const img = ctx.createImageData(BG_W, BG_H);
+  const put = (x, y, rgb) => { const i = (y * BG_W + x) * 4; img.data[i] = rgb[0]; img.data[i + 1] = rgb[1]; img.data[i + 2] = rgb[2]; img.data[i + 3] = 255; };
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+
+  // 벽돌 색 미리 정하기
+  const BRICK_W = 12, BRICK_H = 6;
+  const brickColor = {};
+  const wallShades = ['#2f2a24', '#2c2722', '#322c26', '#29251f', '#2e2923'];
+  const doorX0 = 106, doorX1 = 134, doorTop = 20;
+  const inDoor = (x, y) => {
+    if (x < doorX0 || x >= doorX1 || y >= FLOOR_Y) return false;
+    const cx = (doorX0 + doorX1) / 2, r = (doorX1 - doorX0) / 2;
+    return y >= doorTop + r || (x - cx + .5) ** 2 + (y - doorTop - r) ** 2 <= r * r;
+  };
+  const nearDoor = (x, y) => !inDoor(x, y) && [[-2, 0], [2, 0], [0, -2], [-2, -2], [2, -2]].some(([dx, dy]) => inDoor(x + dx, y + dy));
+
+  for (let y = 0; y < BG_H; y++) for (let x = 0; x < BG_W; x++) {
+    let base;
+    if (y < FLOOR_Y) {
+      const row = Math.floor(y / BRICK_H);
+      const off = row % 2 ? BRICK_W / 2 : 0;
+      const col = Math.floor((x + off) / BRICK_W);
+      const key = row + ':' + col;
+      if (!(key in brickColor)) brickColor[key] = rnd() < .06 ? '#221e1a' : wallShades[Math.floor(rnd() * wallShades.length)];
+      const mortar = y % BRICK_H === 0 || (x + off) % BRICK_W === 0;
+      base = hex(mortar ? '#1b1815' : brickColor[key]);
+      if (!mortar && y % BRICK_H === 1) base = base.map(v => v + 6);         // 벽돌 윗면 하이라이트
+      if (!mortar && rnd() < .004) base = hex('#3a4430');                    // 이끼
+      if (nearDoor(x, y)) base = hex((x + y) % 3 ? '#4a4239' : '#3e372f');   // 아치 돌
+      if (inDoor(x, y)) base = hex(y > FLOOR_Y - 10 ? '#120f0d' : '#0b0a09');
+    } else {
+      // 바닥: 원근 줄눈
+      const t = (y - FLOOR_Y) / (BG_H - FLOOR_Y);
+      base = hex('#1f1c18');
+      if ([FLOOR_Y + 5, FLOOR_Y + 12, FLOOR_Y + 21].includes(y)) base = hex('#171512');
+      const vx = 120 + (x - 120) / (1 + t * .9);
+      if (Math.abs(((vx - 120) % 18 + 18) % 18) < .6) base = hex('#171512');
+      if (y === FLOOR_Y) base = hex('#2e2a24');
+    }
+    // 횃불 빛: 거리별로 단계를 나누고 Bayer 디더링
+    let light = 0;
+    for (const [tx, ty] of TORCHES) {
+      const dist = Math.hypot((x - tx) * .9, (y - ty) * 1.1);
+      light = Math.max(light, Math.max(0, 1 - dist / 36));
+    }
+    const level = Math.floor(light * 4 + BAYER[y % 4][x % 4] / 16);
+    if (!inDoor(x, y) && level > 0) base = base.map((v, i) => Math.min(255, v + level * [9, 6, 2][i]));
+    put(x, y, base);
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // 횃불 받침
+  for (const [tx, ty] of TORCHES) {
+    ctx.fillStyle = '#1a1714'; ctx.fillRect(tx - 2, ty + 2, 5, 2); ctx.fillRect(tx - 1, ty + 4, 3, 5);
+    ctx.fillStyle = '#5a3a1a'; ctx.fillRect(tx, ty - 1, 1, 4);
+  }
+  ctx.under = TORCHES.map(([tx, ty]) => ctx.getImageData(tx - 2, ty - 6, 5, 5));   // 불꽃 뒤 벽을 저장
+  drawFlames(ctx, 0);
+  return ctx;
+}
+function drawFlames(ctx, frame) {
+  const F = [
+    ['..a..', '.aba.', '.bcb.', 'abcba', '.bcb.'],
+    ['.a...', '..ab.', '.abc.', '.bcba', '.bcb.'],
+  ][frame % 2];
+  const col = { a: '#e8692a', b: '#f2a33a', c: '#ffe08a' };
+  TORCHES.forEach(([tx, ty], n) => {
+    ctx.putImageData(ctx.under[n], tx - 2, ty - 6);
+    F.forEach((row, j) => [...row].forEach((ch, i) => {
+      if (col[ch]) { ctx.fillStyle = col[ch]; ctx.fillRect(tx - 2 + i, ty - 6 + j, 1, 1); }
+    }));
+  });
+}
+
+/* ---------- 카드 렌더 ---------- */
+// card: 카드 id(문자열) 또는 전투 중 카드 객체 { id, lv }
+function cardEl(card, opts = {}) {
+  if (typeof card === 'string') card = { id: card, lv: 1 };
+  const c = CARDS[card.id];
+  const el = document.createElement('div');
+  el.className = `card ${c.type} lv${card.lv} ${opts.disabled ? 'disabled' : ''} ${opts.static ? 'static' : ''}`;
+  el.innerHTML = `
+    <div class="cost">${c.cost}</div>
+    ${opts.key ? `<div class="key">${opts.key}</div>` : ''}
+    <div class="cname">${Core.cardName(card)}</div>
+    <div class="cicon">${icon(CARD_ICON[card.id])}</div>
+    <div class="cdesc"><span>${c.desc(opts.G, Core.scaler(card.lv), card.lv)}</span></div>
+    <div class="ctype">${card.lv > 1 ? `<span class="stars">${'★'.repeat(card.lv)}</span> · ` : ''}${c.tag ? `<span class="tg ${c.tag}">${TAG_LABEL[c.tag]}</span>` : TYPE_LABEL[c.type]}${c.exhaust ? ' · <span class="ex">소멸</span>' : ''}</div>
+    ${opts.mergeable ? '<div class="merge-hint">합성 가능</div>' : ''}`;
+  const tips = [TYPE_LABEL[c.type] + (c.tag ? ` · ${TAG_LABEL[c.tag]} 계열` : '')];
+  if (c.exhaust) tips.push('소멸: 사용하면 이번 전투 동안 덱에서 제외된다');
+  if (c.cost === 'X') tips.push('X: 남은 에너지를 전부 쓴다');
+  if (c.tag === 'lightning' && !c.noCharge) tips.push('번개: 쓸 때마다 충전 +1');
+  el.title = tips.join('\n');
+  return el;
+}
+
+function statusBadges(X, keys) {
+  return keys.filter(k => X[k] > 0).map(k => {
+    const s = STATUS_INFO[k];
+    return `<span class="st ${s.good ? 'good' : 'bad'}" title="${s.name}: ${s.tip}"><span class="dot"></span>${s.name} ${X[k]}</span>`;
+  }).join('');
+}
+
+/* ---------- 던전 층 표시 (B1 → B6) / 타이머 ---------- */
+function renderStages() {
+  $('stages').innerHTML = STAGES.map((st, i) => {
+    const cls = !G ? '' : i < G.stage ? 'done' : i === G.stage ? 'now' : '';
+    const room = cls === 'now' ? `<span class="room">${st.room}</span>` : '';
+    return `<li class="${cls}" title="B${i + 1} ${st.room}"><span class="node"></span>B${i + 1}${room}</li>`;
+  }).join('');
+}
+function startTimer() {
+  clearInterval(timerHandle);
+  timerHandle = setInterval(() => { if (!endTime) $('timer').textContent = fmtTime(Date.now() - startTime); }, 250);
+}
+
+/* ---------- 게임 흐름 ---------- */
+function startGame() {
+  G = Core.newRun();
+  G.on = onEvent;
+  startTime = Date.now(); endTime = 0;
+  $('timer').textContent = '00:00';
+  startTimer();
+  enterStage(0);
+}
+
+async function enterStage(i) {
+  G.stage = i;
+  renderStages();
+  const st = STAGES[i];
+  if (st.kind === 'battle') {
+    const e = ENEMIES[st.enemy];
+    await banner(`${i + 1}구간 · ${st.label}`, e.name, e.tag);
+    busy = true;
+    fxQueue = [];
+    Core.startBattle(G, st.enemy);
+    $('enemy-tag').textContent = e.tag;
+    $('enemy-tag').className = 'f-label ' + e.cls;
+    $('enemy-name').textContent = e.name;
+    $('enemy-sprite').innerHTML = MONSTER_SVG[e.art || st.enemy];
+    $('enemy-sprite').className = 'enemy-sprite ' + e.cls;
+    $('enemy-sprite').firstElementChild.style.filter = e.tint || '';   // 변종 색 (피격 효과와 겹치지 않게 안쪽 svg에)
+    showScreen('battle');
+    log('적의 <b>다음 행동</b>을 확인하세요. 같은 카드는 드래그로 겹쳐 <b>합성</b>할 수 있다 (에너지 1)');
+    renderBattle();
+    await flushFx('start');                // 첫 손패의 자동 합성 재생
+    busy = false;
+    renderBattle();
+  } else if (st.kind === 'rest') {
+    await banner(`${i + 1}구간 · ${st.label}`, '조용한 모닥불', '전투 없이 숨을 고른다');
+    showRest();
+  } else {
+    showResult(true);
+  }
+}
+const nextStage = () => enterStage(G.stage + 1);
+
+// 체력·방어도·상태 (S = 현재 상태 또는 이벤트 시점 스냅샷)
+function renderStats(S = G) {
+  const E = S.E, P = S.P;
+  $('enemy-hp-fill').style.width = (E.hp / E.maxHp * 100) + '%';
+  $('enemy-hp-label').textContent = `${E.hp} / ${E.maxHp}`;
+  $('enemy-block').innerHTML = `${icon('shield')}${E.block}`;
+  $('enemy-block').classList.toggle('zero', E.block === 0);
+  $('enemy-statuses').innerHTML = statusBadges(E, ['str', 'poison', 'burn', 'vuln', 'weak']);
+
+  $('player-hp-fill').style.width = (P.hp / P.maxHp * 100) + '%';
+  $('player-hp-label').textContent = `${P.hp} / ${P.maxHp}`;
+  $('player-block').innerHTML = `${icon('shield')}${P.block}`;
+  $('player-block').classList.toggle('zero', P.block === 0);
+  $('player-statuses').innerHTML = statusBadges(P, ['str', 'tempStr', 'dex', 'thorns', 'tempThorns', 'charge', 'vulnAmp', 'poisonAmp', 'burnAmp',
+    'bonusEnergy', 'bonusDraw', 'nextEnergy', 'nextDraw', 'tempCombo', 'poison', 'vuln', 'weak']);
+}
+
+// 손패·에너지·더미·다음 행동
+function renderHand() {
+  const P = G.P;
+  const it = Core.intents(G);
+  $('enemy-intent').innerHTML = `<span class="mv">다음 행동 · ${it.name}</span>` +
+    it.items.map(x => `<span class="it ${x.cls}">${icon(x.icon)}${x.text}</span>`).join('');
+  $('energy-num').textContent = `${P.energy}/${Core.maxEnergy(G)}`;
+  $('energy').classList.toggle('empty', P.energy === 0);
+  $('pile-draw').textContent = `뽑을 카드 ${G.draw.length}`;
+  $('pile-discard').textContent = `버린 카드 ${G.discard.length}`;
+  $('pile-exhaust').textContent = `소멸 ${G.exhaust.length}`;
+  $('pile-exhaust').classList.toggle('hidden', G.exhaust.length === 0);
+
+  // 아직 재생하지 않은 자동 합성이 있으면 합성 전 손패를 먼저 보여 줌
+  const pending = fxQueue.find(q => q.evt === 'autoMerge');
+  if (pending) renderHandCards(pending.d.before, false);
+  else renderHandCards(G.hand, true);
+  $('btn-end').disabled = busy;
+  $('btn-undo').disabled = busy || !Core.canUndo(G);
+}
+
+function renderHandCards(cards, interactive) {
+  const hand = $('hand');
+  hand.innerHTML = '';
+  cards.forEach((card, idx) => {
+    const el = cardEl(card, {
+      G,
+      disabled: interactive && !Core.canPlay(G, idx),
+      mergeable: interactive && G.hand.some((_, j) => Core.canMerge(G, idx, j)),
+      key: idx < 9 ? idx + 1 : '',
+    });
+    if (interactive) { el.dataset.idx = idx; attachDrag(el, idx); }
+    hand.appendChild(el);
+  });
+}
+
+function floatOnCard(el, text) {
+  const r = el.getBoundingClientRect(), pr = $('battle').getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'float buff';
+  f.textContent = text;
+  f.style.left = (r.left - pr.left + r.width / 2 - 40) + 'px';
+  f.style.top = (r.top - pr.top - 10) + 'px';
+  $('battle').appendChild(f);
+  setTimeout(() => f.remove(), 900);
+}
+
+// 자동 합성 모션: 오른쪽 카드가 왼쪽 카드로 미끄러져 들어가며 하나로 합쳐짐
+async function animAutoMerge({ i, before, after }) {
+  renderHandCards(before, false);
+  const kids = [...$('hand').children];
+  const A = kids[i], B = kids[i + 1];
+  if (!A || !B) return;
+  await wait(220);                                   // 나란히 놓인 두 장을 잠깐 보여 줌
+  A.classList.add('fusing'); B.classList.add('fusing');
+  const shift = B.getBoundingClientRect().left - A.getBoundingClientRect().left;
+  B.style.zIndex = 5;
+  B.style.transition = 'transform .4s cubic-bezier(.55,0,.8,.3), opacity .4s ease-in';
+  A.style.transition = 'transform .4s ease-in-out';
+  kids.slice(i + 2).forEach(k => { k.style.transition = 'transform .4s ease-in-out'; });
+  void B.offsetWidth;
+  B.style.transform = `translateX(${-shift}px) rotate(-8deg) scale(.9)`;
+  B.style.opacity = '0.15';
+  A.style.transform = 'translateY(-8px) scale(1.06)';
+  kids.slice(i + 2).forEach(k => { k.style.transform = `translateX(${-shift}px)`; });
+  await wait(420);
+
+  renderHandCards(after, false);
+  const M = $('hand').children[i];
+  const card = after[i];
+  if (M) { anim(M, 'merged', 550); floatOnCard(M, '자동 합성'); }
+  log(`나란히 뽑힌 같은 카드 · <b>${Core.cardName(card)}</b> ${'★'.repeat(card.lv)} 자동 합성 (무료)`);
+  await wait(480);
+}
+
+/* =========================================================
+   드래그: 클릭 = 사용 / 다른 카드 위 = 순서 이동 / 같은 카드 위 = 합성 / 전투 화면 위 = 사용
+   ========================================================= */
+let drag = null;
+
+function attachDrag(el, idx) {
+  el.addEventListener('pointerdown', e => {
+    if (busy || !G || !G.inBattle || drag) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    drag = { idx, el, x0: e.clientX, y0: e.clientY, active: false, target: null };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', onDragCancel);
+  });
+}
+
+function onDragMove(e) {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.active) {
+    if (Math.hypot(dx, dy) < 8) return;     // 살짝 움직인 건 클릭으로 처리
+    drag.active = true;
+    drag.el.classList.add('dragging');
+    $('hand').classList.add('is-dragging');
+  }
+  const tilt = Math.max(-12, Math.min(12, dx * 0.04));
+  drag.el.style.transform = `translate(${dx}px, ${dy}px) rotate(${tilt}deg) scale(1.05)`;
+  setDropTarget(findDropTarget(e.clientX, e.clientY));
+}
+
+function findDropTarget(x, y) {
+  const under = document.elementFromPoint(x, y);
+  if (!under) return null;
+  const target = under.closest('#hand .card');
+  if (target && target !== drag.el) {
+    const t = Number(target.dataset.idx);
+    if (Core.canMerge(G, drag.idx, t)) return { type: 'merge', idx: t, el: target };
+    const r = target.getBoundingClientRect();
+    return { type: 'move', idx: t, after: x > r.left + r.width / 2, el: target };
+  }
+  if (under.closest('#arena')) return { type: 'play' };
+  return null;
+}
+
+function clearDropMarks() {
+  document.querySelectorAll('#hand .card').forEach(c => c.classList.remove('merge-target', 'no-energy', 'insert-before', 'insert-after'));
+  $('arena').classList.remove('play-zone', 'no-energy');
+}
+
+function setDropTarget(t) {
+  clearDropMarks();
+  drag.target = t;
+  if (!t) return;
+  if (t.type === 'merge') {
+    t.el.classList.add('merge-target');
+    t.el.classList.toggle('no-energy', G.P.energy < CFG.MERGE_ENERGY);
+  }
+  else if (t.type === 'move') t.el.classList.add(t.after ? 'insert-after' : 'insert-before');
+  else {
+    $('arena').classList.add('play-zone');
+    $('arena').classList.toggle('no-energy', !Core.canPlay(G, drag.idx));
+  }
+}
+
+function stopDragListeners() {
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragEnd);
+  window.removeEventListener('pointercancel', onDragCancel);
+  clearDropMarks();
+  $('hand').classList.remove('is-dragging');
+}
+
+function onDragCancel() {
+  stopDragListeners();
+  drag = null;
+  renderHand();
+}
+
+function onDragEnd() {
+  stopDragListeners();
+  const d = drag;
+  drag = null;
+  if (!d) return;
+  if (!d.active) { playCard(d.idx); return; }          // 그냥 클릭
+
+  const t = d.target;
+  if (t && t.type === 'merge') { doMerge(d.idx, t.idx); return; }
+  if (t && t.type === 'move') {
+    let to = t.idx + (t.after ? 1 : 0);
+    if (d.idx < to) to--;
+    Core.moveCard(G, d.idx, to);
+    renderHand();
+    return;
+  }
+  renderHand();                                         // 카드를 제자리로
+  if (t && t.type === 'play') playCard(d.idx);
+}
+
+function doMerge(from, to) {
+  if (G.P.energy < CFG.MERGE_ENERGY) {
+    renderHand();
+    log(`<span style="color:var(--down)">합성하려면 에너지 ${CFG.MERGE_ENERGY}이 필요하다</span>`);
+    return;
+  }
+  const newIdx = Core.mergeCards(G, from, to);
+  renderHand();
+  if (newIdx < 0) return;
+  const card = G.hand[newIdx];
+  log(`<b>${Core.cardName(card)}</b> ${'★'.repeat(card.lv)} 합성 · 에너지 ${CFG.MERGE_ENERGY} 사용`);
+  const el = $('hand').children[newIdx];
+  if (el) { anim(el, 'merged', 550); floatOnCard(el, `합성 · 에너지 -${CFG.MERGE_ENERGY}`); }
+  anim($('energy'), 'merged', 550);
+}
+
+function renderBattle() { renderStats(G); renderHand(); }
+
+async function playCard(idx) {
+  if (!G || !G.inBattle || busy) return;
+  const card = G.hand[idx];
+  if (!card) return;
+  if (!Core.canPlay(G, idx)) { log('<span style="color:var(--down)">에너지가 부족하다</span>'); return; }
+  busy = true;
+  const name = Core.cardName(card);
+  const r = Core.playCard(G, idx);
+  log(`<b>${name}</b> 사용`);
+  renderHand();
+  await flushFx(card.id);
+  busy = false;
+  renderBattle();
+  if (r === 'win') await winBattle();
+}
+
+async function endTurn() {
+  if (!G || !G.inBattle || busy) return;
+  busy = true;
+  Core.endPlayerTurn(G);
+  renderHand();
+  await wait(250);
+
+  let r = Core.enemyTicks(G);
+  await flushFx('tick');
+  renderStats(G);
+  if (r === 'win') return winBattle();
+
+  const mvName = Core.currentMove(G).name;
+  log(`${G.E.def.name} · <b>${mvName}</b>`);
+  r = Core.enemyAct(G);
+  await flushFx('enemy');
+  renderStats(G);
+  await wait(200);
+  if (r === 'lose') return loseBattle();
+  if (r === 'win') return winBattle();
+
+  Core.endRound(G);
+  r = Core.startPlayerTurn(G);
+  await flushFx('turn');
+  busy = false;
+  renderBattle();
+  if (r === 'lose') { await wait(300); return loseBattle(); }
+}
+
+async function winBattle() {
+  busy = true;
+  renderBattle();
+  await wait(450);
+  const st = STAGES[G.stage];
+  if (st.enemy === 'boss') {
+    endTime = Date.now();
+    await banner('승리', '타락한 수호자를 쓰러뜨렸다', '저주가 걷히기 시작한다', 1400);
+    showResult(true);
+  } else if (st.reward) {
+    await banner('승리', `${G.E.def.name} 처치`, '', 800);
+    showReward('reward');
+  } else {
+    await banner('승리', `${G.E.def.name} 처치`, '더 깊은 곳으로', 900);
+    nextStage();
+  }
+}
+async function loseBattle() {
+  busy = true;
+  await banner('', '쓰러졌다…', '던전의 저주가 너를 삼킨다', 1200);
+  showResult(false);
+}
+
+/* ---------- 보상 ---------- */
+// 1단계: 카드 추가 (3장 중 1장 또는 건너뛰기) → 2단계: 덱에서 카드 1장 제거 (또는 건너뛰기)
+let rewardStep = null;   // 현재 단계의 건너뛰기 동작
+function rewardStatus() {
+  const tag = Core.mainTag(G);
+  $('reward-status').innerHTML = `현재 체력 <b>${G.P.hp}/${G.P.maxHp}</b> · 덱 <b>${G.deck.length}장</b>` +
+    (tag ? ` · 주력 계열 <span class="tg ${tag}">${TAG_LABEL[tag]}</span>` : '');
+}
+function showReward(mode) {
+  const box = $('reward-choices');
+  box.innerHTML = '';
+  box.className = 'choices';
+  let picked = false;
+  const done = cid => {
+    if (picked) return;
+    picked = true;
+    if (cid) Core.addCard(G, cid);
+    showRemove();
+  };
+  Core.rewardOptions(G).forEach(cid => {
+    const el = cardEl(cid);
+    el.addEventListener('click', () => done(cid));
+    box.appendChild(el);
+  });
+  rewardStep = () => done(null);
+  $('reward-head').textContent = mode === 'rest' ? '마력 탐색' : '승리';
+  $('reward-title').textContent = '카드 한 장을 고르세요';
+  $('reward-sub').textContent = '던전의 마력이 카드로 맺혔다. 지금 덱과 어울리는 카드를 골라 덱에 넣는다';
+  $('btn-reward-skip').textContent = '카드 받지 않기';
+  rewardStatus();
+  showScreen('screen-reward');
+}
+// 제거 모션: 고른 카드가 들려 흔들린 뒤 잿빛으로 날아간다.
+// 같은 카드가 더 남아 있으면 자리에 다시 나타나고 장수 배지가 줄어든다
+async function animRemove(box, el, cid, left) {
+  box.classList.add('locked');
+  $('btn-reward-skip').disabled = true;
+  const cnt = el.querySelector('.cnt');
+  if (cnt) cnt.style.visibility = 'hidden';
+  el.insertAdjacentHTML('beforeend', '<div class="remove-label">덱에서 제외</div>');
+  el.classList.add('removing');
+  rewardStatus();
+  await wait(1000);
+  if (left > 0) {
+    el.classList.remove('removing');
+    el.querySelector('.remove-label').remove();
+    el.style.opacity = '.35';
+    anim(el, 'merged', 550);
+    if (left > 1) { cnt.textContent = `×${left}`; cnt.style.visibility = ''; anim(cnt, 'bump', 700); }
+    else cnt.remove();
+    await wait(600);
+  }
+  $('btn-reward-skip').disabled = false;
+  await banner('카드 제거', Core.cardName({ id: cid, lv: 1 }), `덱 ${G.deck.length}장`, 800);
+}
+function showRemove() {
+  if (!Core.canRemove(G)) { nextStage(); return; }
+  const box = $('reward-choices');
+  box.innerHTML = '';
+  box.className = 'choices compact remove';
+  let picked = false;
+  const count = {};
+  const done = async (cid, el) => {
+    if (picked) return;
+    picked = true;
+    if (cid && Core.removeCard(G, cid)) await animRemove(box, el, cid, count[cid] - 1);
+    nextStage();
+  };
+  G.deck.forEach(id => count[id] = (count[id] || 0) + 1);
+  const order = Object.keys(CARDS);
+  Object.keys(count).sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach(id => {
+    const el = cardEl(id);
+    if (count[id] > 1) el.insertAdjacentHTML('beforeend', `<span class="cnt">×${count[id]}</span>`);
+    el.addEventListener('click', () => done(id, el));
+    box.appendChild(el);
+  });
+  rewardStep = () => done(null);
+  $('reward-title').textContent = '덱에서 뺄 카드를 고르세요';
+  $('reward-sub').textContent = `약한 카드를 빼면 주력 카드가 더 자주 손에 들어온다. 덱은 최소 ${CFG.MIN_DECK}장`;
+  $('btn-reward-skip').textContent = '빼지 않기';
+  rewardStatus();
+}
+
+/* ---------- 휴식 ---------- */
+let restLocked = false;
+function showRest() {
+  restLocked = false;
+  $('rest-heal-amt').textContent = CFG.REST_HEAL;
+  $('rest-status').innerHTML = `현재 체력 <b>${G.P.hp}/${G.P.maxHp}</b> · 덱 <b>${G.deck.length}장</b>`;
+  showScreen('screen-rest');
+}
+async function restHeal() {
+  if (restLocked) return; restLocked = true;
+  const healed = Core.rest(G);
+  await banner('휴식', `체력 +${healed}`, `${G.P.hp} / ${G.P.maxHp}`, 900);
+  nextStage();
+}
+function restCard() {
+  if (restLocked) return; restLocked = true;
+  showReward('rest');
+}
+
+/* ---------- 덱 보기 ---------- */
+function showDeck() {
+  const count = {};
+  G.deck.forEach(id => count[id] = (count[id] || 0) + 1);
+  const grid = $('deckview-grid');
+  grid.innerHTML = '';
+  const order = Object.keys(CARDS);
+  Object.keys(count).sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach(id => {
+    const el = cardEl(id, { static: true });
+    if (count[id] > 1) el.insertAdjacentHTML('beforeend', `<span class="cnt">×${count[id]}</span>`);
+    grid.appendChild(el);
+  });
+  $('deckview-sub').textContent = `총 ${G.deck.length}장` + (G.inBattle ? ` · 뽑을 카드 ${G.draw.length} · 버린 카드 ${G.discard.length}` : '');
+  $('deckview').classList.remove('hidden');
+}
+
+/* ---------- 결과 ---------- */
+function showResult(win) {
+  clearInterval(timerHandle);
+  if (!endTime) endTime = Date.now();
+  const time = fmtTime(endTime - startTime);
+  $('timer').textContent = time;
+  const reachedStage = G.stage;
+  G.stage = STAGES.length - 1;
+  renderStages();
+
+  const sec = $('screen-result');
+  sec.classList.toggle('win', win);
+  sec.classList.toggle('lose', !win);
+  $('result-art').textContent = win ? '클리어' : '게임 오버';
+  $('result-title').textContent = win ? '던전에서 탈출했다' : '던전에서 쓰러졌다';
+  $('result-text').textContent = win
+    ? '수호자의 갑옷이 부서지며 오래된 문장이 드러났다. 저주가 걷히고, 출구로 향하는 길이 열렸다.'
+    : '던전에서 쓰러지면 모든 것이 처음으로 돌아간다. 획득한 카드도 함께 사라졌다.';
+
+  const u = G.stats.used;
+  const stats = [
+    ['플레이 시간', time],
+    ['남은 체력', `${G.P.hp} / ${G.P.maxHp}`],
+    ['도달', win ? '보스 처치' : `${reachedStage + 1}구간 · ${G.E ? G.E.def.name : ''}`],
+    ['총 턴 수', G.stats.turns],
+    ['준 피해', G.stats.dealt],
+    ['받은 피해', G.stats.taken],
+    ['공격 카드', u.attack + '회'],
+    ['방어 카드', u.defense + '회'],
+    ['상태이상 카드', u.status + '회'],
+    ['강화 카드', u.buff + '회'],
+    ['특수 카드', u.special + '회'],
+    ['카드 합성', `${G.stats.merges}회 (자동 ${G.stats.autoMerges})`],
+  ];
+  $('result-grid').innerHTML = stats.map(([k, v]) => `<div class="stat-box"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+  $('result-cards').innerHTML = (G.acquired.length || G.removed.length)
+    ? G.acquired.map(id => `<span class="mini ${CARDS[id].type}">${CARDS[id].name}</span>`).join('') +
+      G.removed.map(id => `<span class="mini removed" title="덱에서 뺀 카드">${CARDS[id].name}</span>`).join('')
+    : '<span class="status-line">없음</span>';
+  showScreen('screen-result');
+}
+
+/* ---------- 입력 ---------- */
+$('btn-start').addEventListener('click', startGame);
+$('btn-restart').addEventListener('click', startGame);
+$('btn-end').addEventListener('click', endTurn);
+$('rest-heal').addEventListener('click', restHeal);
+$('rest-card').addEventListener('click', restCard);
+$('pile-draw').addEventListener('click', showDeck);
+$('pile-discard').addEventListener('click', showDeck);
+$('btn-deck-reward').addEventListener('click', showDeck);
+$('btn-reward-skip').addEventListener('click', () => rewardStep && rewardStep());
+$('btn-deck-rest').addEventListener('click', showDeck);
+$('btn-deck-close').addEventListener('click', () => $('deckview').classList.add('hidden'));
+
+document.addEventListener('keydown', e => {
+  if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoTurn(); return; }
+  if (!$('deckview').classList.contains('hidden')) { if (e.key === 'Escape') $('deckview').classList.add('hidden'); return; }
+  if (!G || !G.inBattle) return;
+  if (/^[1-9]$/.test(e.key)) playCard(Number(e.key) - 1);
+  else if (e.key === 'e' || e.key === 'E' || e.code === 'Space') { e.preventDefault(); endTurn(); }
+});
+
+/* ---------- 되돌리기 ---------- */
+function undoTurn() {
+  if (!G || !G.inBattle || busy) return;
+  if (drag) { onDragCancel(); return; }
+  if (!Core.canUndo(G)) { log('되돌릴 행동이 없다'); return; }
+  Core.undoTurn(G);
+  fxQueue = [];
+  renderBattle();
+  log('이번 턴에 한 행동을 모두 되돌렸다');
+  anim($('arena'), 'rewind', 450);
+  anim($('hand'), 'rewind', 400);
+  floatText($('player-zone'), '되돌리기', 'buff');
+}
+$('btn-undo').addEventListener('click', undoTurn);
+$('battle').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (drag) { onDragCancel(); return; }            // 드래그 중 우클릭 = 드래그만 취소
+  undoTurn();
+});
+
+/* ---------- 도트 배경 ---------- */
+$('knight-wrap').innerHTML = KNIGHT_SVG;
+const bgCtx = drawDungeon($('arena-bg'));
+let flameFrame = 0;
+setInterval(() => {
+  if ($('battle').classList.contains('hidden')) return;
+  drawFlames(bgCtx, ++flameFrame);
+}, 280);
+
+renderStages();
+['slash', { id: 'defend', lv: 2 }, 'thunder'].forEach(c => $('start-preview').appendChild(cardEl(c, { static: true })));
+</script>
+</body>
+</html>
