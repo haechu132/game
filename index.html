@@ -43,17 +43,17 @@
     font-family: var(--sans);
     font-size: 14px;
     line-height: 1.5;
-    display: flex; justify-content: center; align-items: flex-start;
-    min-height: 100vh; padding: 24px;
+    height: 100vh; height: 100dvh; padding: 0; overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
+  /* 게임이 창 전체를 채운다 */
   #game {
-    width: 100%; max-width: 960px;
+    width: 100%; height: 100%;
     background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 16px;
     overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
   }
+  #game > .screen { flex: 1; min-height: 0; overflow-y: auto; }
   .hidden { display: none !important; }
   b { font-weight: 500; color: var(--text); }
   b.up { color: var(--pos); } b.down { color: var(--neg); }
@@ -62,7 +62,7 @@
 
   /* ---------- 상단: 던전 층 표시 ---------- */
   #topbar {
-    height: 56px; padding: 0 24px; gap: 16px;
+    flex: none; height: 56px; padding: 0 24px; gap: 16px;
     display: flex; align-items: center; justify-content: space-between;
     border-bottom: 1px solid var(--line);
   }
@@ -120,11 +120,12 @@
   .start-preview .card:nth-child(3) { transform: translateX(50%) rotate(10deg) translateY(16px); }
 
   /* ---------- 전투 무대 (이 화면의 주인공) ---------- */
-  #battle { padding: 20px 24px 24px; position: relative; }
+  /* 전투 화면: 3D 무대가 화면 전체, 손패·에너지·버튼은 그 위에 겹친다 */
+  #battle { --hand-h: 230px; flex: 1; min-height: 0; position: relative; overflow: hidden; }
   .arena {
-    position: relative; overflow: hidden;
+    position: absolute; inset: 0; overflow: hidden;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 16px;
-    min-height: 400px; padding: 16px 16px 12px; border-radius: 14px; border: 1px solid var(--line);
+    padding: 20px 24px calc(var(--hand-h) + 24px);
     background: #191714;
     transition: box-shadow 160ms var(--ease);
   }
@@ -205,26 +206,57 @@
   @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-40px); } }
 
   /* ---------- 조작부 ---------- */
-  .controls { margin-top: 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .controls { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .controls > *, .controls .pile { pointer-events: auto; }
   .energy-orb {
-    width: 56px; height: 56px; border-radius: 50%; flex: none;
+    position: absolute; left: 32px; bottom: 64px;
+    width: 76px; height: 76px; border-radius: 50%; flex: none;
     display: flex; align-items: center; justify-content: center;
-    background: var(--surface); border: 2px solid var(--accent);
-    font-size: 17px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums;
-    transition: border-color 160ms var(--ease);
+    background: radial-gradient(circle at 50% 38%, #2c2822 0%, #15130f 75%);
+    border: 3px solid var(--accent);
+    box-shadow: 0 0 0 4px rgba(18,17,15,.6), 0 0 24px rgba(217,165,74,.35), 0 6px 16px rgba(0,0,0,.6);
+    font-size: 22px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px #000;
+    transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
   }
   .energy-orb small { display: none; }
-  .energy-orb.empty { border-color: var(--raised-2); color: var(--muted); }
+  .energy-orb.empty { border-color: var(--raised-2); color: var(--muted); box-shadow: 0 0 0 4px rgba(18,17,15,.6), 0 6px 16px rgba(0,0,0,.6); }
   .energy-orb.merged { animation: merged .55s var(--ease); }
-  .piles { display: flex; flex-direction: column; gap: 4px; }
+  /* 뽑을 더미는 왼쪽 아래, 버린 더미·소멸은 오른쪽 아래 */
+  .piles { display: contents; }
   .pile {
-    font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 2px 0;
-    text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; transition: color 160ms var(--ease);
+    position: absolute; bottom: 16px; z-index: 1;
+    font: inherit; font-size: 12px; color: var(--text-2); height: 28px; padding: 0 10px; border-radius: 8px;
+    background: rgba(18,17,15,.72); border: 1px solid var(--line); display: inline-flex; align-items: center;
+    cursor: pointer; font-variant-numeric: tabular-nums; transition: color 160ms var(--ease), border-color 160ms var(--ease);
   }
-  .pile:hover { color: var(--text); }
-  #log { font-size: 13px; color: var(--text-2); min-height: 20px; flex: 1; }
+  .pile:hover { color: var(--text); border-color: var(--line-strong); }
+  #pile-draw { left: 24px; }
+  #pile-discard { right: 24px; }
+  #pile-exhaust { right: 140px; cursor: help; }
+  #log {
+    position: absolute; left: 50%; bottom: calc(var(--hand-h) + 44px); transform: translateX(-50%);
+    max-width: min(560px, 46%); text-align: center; pointer-events: none;
+    font-size: 13px; color: var(--text); text-shadow: 0 1px 3px #000, 0 0 8px #000;
+  }
+  #log:empty { display: none; }
+  #btn-end, #btn-undo { position: absolute; right: 32px; box-shadow: 0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18); }
+  #btn-end { bottom: 112px; height: 52px; min-width: 132px; font-size: 16px; border-radius: 12px; }
+  #btn-undo { bottom: 64px; height: 36px; min-width: 132px; font-size: 13px; background: rgba(38,36,33,.88); }
 
-  #hand { margin-top: 20px; display: flex; justify-content: center; gap: 12px; min-height: 188px; flex-wrap: wrap; }
+  /* 손패: 무대 아래쪽에 부채꼴로 겹쳐 놓인다 */
+  #hand {
+    position: absolute; left: 140px; right: 190px; bottom: 44px; height: calc(var(--hand-h) - 44px); z-index: 4;
+    display: flex; justify-content: center; align-items: flex-end; pointer-events: none;
+  }
+  #hand .card {
+    pointer-events: auto; flex: none; margin: 0 calc(var(--ov, 0px) / -2);
+    transform-origin: 50% 100%; rotate: var(--rot, 0deg); translate: 0 var(--dy, 0px);
+    transition: transform 160ms var(--ease), opacity 160ms var(--ease), border-color 160ms var(--ease), box-shadow 160ms var(--ease),
+      rotate 200ms var(--ease), translate 200ms var(--ease), scale 200ms var(--ease);
+  }
+  #hand .card:hover { z-index: 20; rotate: 0deg; translate: 0 -24px; scale: 1.12; }
+  #hand.is-dragging .card:hover:not(.merge-target) { rotate: var(--rot, 0deg); translate: 0 var(--dy, 0px); scale: 1; }
 
   /* ---------- 카드 ---------- */
   .card {
@@ -284,9 +316,9 @@
 
   /* 드래그 */
   #hand .card { touch-action: none; cursor: grab; }
-  #hand .card.dragging { z-index: 50; pointer-events: none; transition: none; cursor: grabbing; box-shadow: 0 24px 40px rgba(0,0,0,.6); }
+  #hand .card.dragging { rotate: 0deg; translate: 0 0; scale: 1; z-index: 50; pointer-events: none; transition: none; cursor: grabbing; box-shadow: 0 24px 40px rgba(0,0,0,.6); }
   #hand.is-dragging .card:hover:not(.merge-target) { transform: none; }
-  #hand .card.merge-target { transform: translateY(-8px); box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgba(0,0,0,.35); opacity: 1; }
+  #hand .card.merge-target { z-index: 20; transform: translateY(-8px); box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgba(0,0,0,.35); opacity: 1; }
   #hand .card.merge-target::after {
     content: '합성 · 에너지 1'; position: absolute; top: -32px; left: 50%; transform: translateX(-50%);
     background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 500;
@@ -384,12 +416,16 @@
     .result-grid { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 600px) {
-    body { padding: 0; }
-    #game { border-radius: 0; border-left: 0; border-right: 0; }
     #topbar { padding: 0 16px; }
     .brand span { display: none; }
-    #battle { padding: 12px; }
-    .arena { min-height: 320px; gap: 8px; padding: 10px; }
+    #battle { --hand-h: 200px; }
+    .arena { gap: 8px; padding: 10px 10px calc(var(--hand-h) + 116px); }
+    .energy-orb { left: 12px; bottom: calc(var(--hand-h) + 16px); width: 56px; height: 56px; font-size: 17px; }
+    #btn-end { right: 12px; bottom: calc(var(--hand-h) + 16px); height: 44px; min-width: 96px; font-size: 14px; }
+    #btn-undo { right: 120px; bottom: calc(var(--hand-h) + 20px); min-width: 0; }
+    #pile-draw { left: 8px; bottom: 6px; } #pile-discard { right: 8px; bottom: 6px; } #pile-exhaust { right: 100px; bottom: 6px; }
+    #log { bottom: calc(var(--hand-h) + 68px); max-width: 92%; font-size: 12px; }
+    #hand { left: 8px; right: 8px; bottom: 40px; height: calc(var(--hand-h) - 40px); }
     .fighter { padding: 8px 10px; gap: 4px; }
     .fighter .f-label { display: none; }
     .intent { height: auto; min-height: 28px; padding: 4px 8px; font-size: 12px; }
@@ -400,7 +436,6 @@
     .card { width: 98px; height: 156px; }
     .card .cicon { margin: 4px 0; } .card .cicon .ic { width: 22px; height: 22px; }
     .card .cdesc { font-size: 11px; }
-    #hand { gap: 8px; min-height: 156px; }
   }
 </style>
 </head>
@@ -1462,6 +1497,14 @@ function renderHand() {
 function renderHandCards(cards, interactive) {
   const hand = $('hand');
   hand.innerHTML = '';
+  // 부채꼴 배치: 가운데 기준으로 기울이고, 폭이 모자라면 더 겹친다
+  const n = cards.length;
+  fitHand(n);
+  const fan = (el, idx) => {
+    const t = idx - (n - 1) / 2;
+    el.style.setProperty('--rot', (t * Math.min(5, 24 / n)).toFixed(2) + 'deg');
+    el.style.setProperty('--dy', (t * t * Math.min(4, 20 / n)).toFixed(1) + 'px');
+  };
   cards.forEach((card, idx) => {
     const el = cardEl(card, {
       G,
@@ -1470,9 +1513,18 @@ function renderHandCards(cards, interactive) {
       key: idx < 9 ? idx + 1 : '',
     });
     if (interactive) { el.dataset.idx = idx; attachDrag(el, idx); }
+    fan(el, idx);
     hand.appendChild(el);
   });
 }
+
+// 손패가 폭에 들어가도록 카드끼리 겹치는 정도
+function fitHand(n = $('hand').children.length) {
+  const hand = $('hand'), cw = window.innerWidth <= 600 ? 98 : 116;
+  const room = hand.clientWidth || 700;
+  hand.style.setProperty('--ov', (n > 1 ? Math.max(14, (n * cw - room) / (n - 1)) : 0) + 'px');
+}
+window.addEventListener('resize', () => fitHand());
 
 function floatOnCard(el, text) {
   const r = el.getBoundingClientRect(), pr = $('battle').getBoundingClientRect();
@@ -2563,6 +2615,9 @@ function layout() {
     const k = THREE.MathUtils.clamp(2.0 / camera.aspect, 1, 1.7);
     camBase.copy(CAM_POS).sub(CAM_LOOK).multiplyScalar(k).add(CAM_LOOK);
     camLook.copy(CAM_LOOK).add(new THREE.Vector3(0, (k - 1) * 1.6, 0));   // 좁은 화면: 위쪽 정보창을 피해 장면을 아래로
+    // 아래쪽은 손패가 덮으므로 장면을 손패 높이의 절반만큼 위로 올린다
+    const handH = parseFloat(getComputedStyle(arena.parentElement).getPropertyValue('--hand-h')) || 0;
+    camera.setViewOffset(viewW, viewH, 0, handH * .45, viewW, viewH);
   }
   return true;
 }
