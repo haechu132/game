@@ -419,7 +419,7 @@
       <h2>운명의 카드 던전</h2>
       <p class="lede">오래전 마법사들이 봉인한 던전에 저주가 퍼지기 시작했다. 이곳에서는 어떤 무기도 통하지 않고, 마법이 깃든 카드만이 너를 지켜 준다. 몬스터를 쓰러뜨리며 마지막 방의 수호자에게 다가가자.</p>
       <ul class="rules">
-        <li>매 턴 에너지 5와 카드 5장을 받는다. 전부 쓸 수는 없으니 고른다</li>
+        <li>매 턴 에너지 4와 카드 5장을 받는다. 전부 쓸 수는 없으니 고른다</li>
         <li>몬스터 위의 다음 행동을 보고 공격할지 막을지 정한다</li>
         <li>방어도는 내 다음 턴이 시작되면 사라진다</li>
         <li>같은 카드를 드래그해 겹치면 에너지 1로 합성된다. 뽑을 때 나란히 오면 무료로 자동 합성</li>
@@ -468,7 +468,7 @@
     </div>
 
     <div class="controls">
-      <div class="energy-orb" id="energy" title="에너지"><span id="energy-num">5/5</span></div>
+      <div class="energy-orb" id="energy" title="에너지"><span id="energy-num">4/4</span></div>
       <div class="piles">
         <button class="pile" id="pile-draw" title="덱 보기"></button>
         <button class="pile" id="pile-discard" title="덱 보기"></button>
@@ -544,7 +544,7 @@ const Core = (() => {
   /* ---------- 밸런스 수치: 여기서 조절 ---------- */
   const CFG = {
     PLAYER_MAX_HP: 60,
-    ENERGY: 5,
+    ENERGY: 4,
     DRAW: 5,
     HAND_MAX: 10,
     REST_HEAL: 20,
