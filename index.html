@@ -70,7 +70,7 @@
   .brand .ic { color: var(--accent); width: 18px; height: 18px; }
   .depth { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; }
   .depth li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .depth li + li::before { content: ''; width: 20px; height: 1px; background: var(--line-strong); margin: 0 4px 0 8px; }
+  .depth li + li::before { content: ''; width: 12px; height: 1px; background: var(--line-strong); margin: 0 4px 0 6px; }
   .depth .node { width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--muted); }
   .depth .done { color: var(--text-2); }
   .depth .done .node { background: var(--text-2); border-color: var(--text-2); }
@@ -345,6 +345,32 @@
   .choices { display: flex; gap: 24px; justify-content: center; margin: 32px 0 20px; flex-wrap: wrap; }
   .choices .card { width: 132px; height: 192px; }
   .choices .card .cdesc { font-size: 13px; }
+  .choices.compact { gap: 12px; margin: 24px 0 20px; max-width: 760px; margin-left: auto; margin-right: auto; }
+  .choices.compact .card { width: 116px; height: 176px; }
+  .choices.compact .card .cdesc { font-size: 12px; }
+  .choices.remove .card:hover { border-color: var(--neg); }
+  /* 카드 제거 모션: 들어 올림 → 흔들림 → 잿빛으로 바래며 날아감 */
+  .card.removing { animation: cardRemove .95s var(--ease) forwards; pointer-events: none; z-index: 40; }
+  @keyframes cardRemove {
+    0%   { transform: none; }
+    16%  { transform: translateY(-16px) scale(1.06); box-shadow: 0 0 0 2px var(--neg), 0 0 28px rgba(229,72,77,.6); }
+    26%  { transform: translateY(-16px) scale(1.06) rotate(-5deg); }
+    36%  { transform: translateY(-16px) scale(1.06) rotate(5deg); }
+    46%  { transform: translateY(-16px) scale(1.06) rotate(0); box-shadow: 0 0 0 2px var(--neg), 0 0 28px rgba(229,72,77,.6); opacity: 1; filter: none; }
+    100% { transform: translateY(-110px) scale(.45) rotate(12deg); opacity: 0; filter: grayscale(1) brightness(.5); box-shadow: none; }
+  }
+  .card .remove-label {
+    position: absolute; top: -34px; left: 50%; transform: translateX(-50%); z-index: 2;
+    background: var(--neg); color: #fff; font-size: 12px; font-weight: 500;
+    height: 24px; line-height: 24px; padding: 0 8px; border-radius: 6px; white-space: nowrap;
+  }
+  .choices.remove.locked .card:not(.removing) { opacity: .35; transition: opacity .3s var(--ease); }
+  .card .cnt.bump { animation: merged .55s var(--ease); background: var(--neg); color: #fff; }
+  .reward-actions { margin-top: 16px; display: flex; gap: 8px; justify-content: center; }
+  /* 덱 계열 색 */
+  .tg { font-weight: 500; }
+  .tg.vuln { color: #d77fc6; } .tg.poison { color: #8cc46f; } .tg.burn { color: #e8874a; }
+  .tg.lightning { color: #e8cf5a; } .tg.tempo { color: #5fc0b2; }
   .rest-option {
     font: inherit; color: var(--text); text-align: center;
     width: 220px; padding: 24px 20px; border-radius: 14px; cursor: pointer;
@@ -372,6 +398,7 @@
   .mini::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--tc, var(--muted)); }
   .mini.attack { --tc: var(--t-attack); } .mini.defense { --tc: var(--t-defense); } .mini.status { --tc: var(--t-status); }
   .mini.buff { --tc: var(--t-buff); } .mini.special { --tc: var(--t-special); }
+  .mini.removed { color: var(--muted); text-decoration: line-through; }
   .lose h2 { color: #e8928c; }
 
   /* ---------- 오버레이 ---------- */
@@ -386,7 +413,7 @@
   #deckview { position: absolute; inset: 0; background: rgba(18,17,15,.96); z-index: 30; padding: 32px; overflow-y: auto; text-align: center; }
   #deckview h3 { margin: 0 0 4px; font-family: var(--serif); font-weight: 500; font-size: 20px; }
   #deckview .grid { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin: 24px 0; }
-  #deckview .cnt {
+  .card .cnt {
     position: absolute; bottom: -8px; right: -8px; background: var(--raised-2); color: var(--text); border: 1px solid var(--line-strong);
     font-size: 12px; font-weight: 500; border-radius: 6px; padding: 0 6px; height: 20px; line-height: 18px; font-variant-numeric: tabular-nums;
   }
@@ -427,16 +454,17 @@
   <!-- 시작 화면 -->
   <section id="screen-start" class="screen start">
     <div class="start-copy">
-      <p class="eyebrow">턴제 카드 배틀 · 한 판 3~5분</p>
+      <p class="eyebrow">턴제 카드 배틀 · 한 판 8~12분</p>
       <h2>운명의 카드 던전</h2>
       <p class="lede">오래전 마법사들이 봉인한 던전에 저주가 퍼지기 시작했다. 이곳에서는 어떤 무기도 통하지 않고, 마법이 깃든 카드만이 너를 지켜 준다. 몬스터를 쓰러뜨리며 마지막 방의 수호자에게 다가가자.</p>
       <ul class="rules">
-        <li>매 턴 에너지 3과 카드 5장을 받는다. 전부 쓸 수는 없으니 고른다</li>
+        <li>매 턴 에너지 5와 카드 5장을 받는다. 전부 쓸 수는 없으니 고른다</li>
         <li>몬스터 위의 다음 행동을 보고 공격할지 막을지 정한다</li>
         <li>방어도는 내 다음 턴이 시작되면 사라진다</li>
         <li>같은 카드를 드래그해 겹치면 에너지 1로 합성된다. 뽑을 때 나란히 오면 무료로 자동 합성</li>
         <li>카드를 드래그해 순서를 바꾸거나 몬스터 쪽으로 끌어 사용한다</li>
         <li>우클릭하면 이번 턴에 한 카드 사용과 합성을 모두 되돌린다</li>
+        <li>전투가 끝나면 카드를 1장 얻고, 덱에서 1장을 뺄 수 있다. 취약·중독·화염·번개·연계 계열로 덱을 키워 보자</li>
       </ul>
       <div class="start-actions">
         <button class="btn" id="btn-start">던전에 들어가기</button>
@@ -479,7 +507,7 @@
     </div>
 
     <div class="controls">
-      <div class="energy-orb" id="energy" title="에너지"><span id="energy-num">3/3</span></div>
+      <div class="energy-orb" id="energy" title="에너지"><span id="energy-num">5/5</span></div>
       <div class="piles">
         <button class="pile" id="pile-draw" title="덱 보기"></button>
         <button class="pile" id="pile-discard" title="덱 보기"></button>
@@ -496,11 +524,14 @@
   <!-- 카드 보상 -->
   <section id="screen-reward" class="screen center hidden">
     <p class="eyebrow" id="reward-head">승리</p>
-    <h2>카드 한 장을 고르세요</h2>
-    <p>던전의 마력이 카드로 맺혔다. 지금 덱과 어울리는 카드를 골라 덱에 넣는다</p>
+    <h2 id="reward-title">카드 한 장을 고르세요</h2>
+    <p id="reward-sub">던전의 마력이 카드로 맺혔다. 지금 덱과 어울리는 카드를 골라 덱에 넣는다</p>
     <div class="choices" id="reward-choices"></div>
     <div class="status-line" id="reward-status"></div>
-    <div style="margin-top:16px"><button class="btn ghost small" id="btn-deck-reward">현재 덱 보기</button></div>
+    <div class="reward-actions">
+      <button class="btn ghost small" id="btn-reward-skip">건너뛰기</button>
+      <button class="btn ghost small" id="btn-deck-reward">현재 덱 보기</button>
+    </div>
   </section>
 
   <!-- 휴식 -->
@@ -517,7 +548,7 @@
       <button class="rest-option" id="rest-card">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg>
         <h3>마력 탐색</h3>
-        <p>무작위 카드 중 1장을 얻는다</p>
+        <p>카드 1장을 얻고, 덱에서 1장을 뺄 수 있다</p>
       </button>
     </div>
     <div class="status-line" id="rest-status"></div>
@@ -530,7 +561,7 @@
     <h2 id="result-title"></h2>
     <p id="result-text"></p>
     <div class="result-grid" id="result-grid"></div>
-    <div class="status-line">획득한 카드</div>
+    <div class="status-line">획득한 카드 · 뺀 카드</div>
     <div class="acquired" id="result-cards"></div>
     <button class="btn" id="btn-restart">다시 하기</button>
   </section>
@@ -552,16 +583,19 @@ const Core = (() => {
   /* ---------- 밸런스 수치: 여기서 조절 ---------- */
   const CFG = {
     PLAYER_MAX_HP: 60,
-    ENERGY: 3,
+    ENERGY: 5,
     DRAW: 5,
     HAND_MAX: 10,
     REST_HEAL: 20,
     REWARD_CHOICES: 3,
     BURN_DMG: 4,
     MERGE_ENERGY: 1,       // 드래그로 직접 합성할 때 드는 에너지 (자동 합성은 무료)
+    MIN_DECK: 5,           // 카드 제거로 줄일 수 있는 최소 덱 크기
   };
 
   const TYPE_LABEL = { attack: '공격', defense: '방어', status: '상태이상', buff: '강화', special: '특수' };
+  // 덱 계열: 같은 계열 카드끼리 시너지가 난다
+  const TAG_LABEL = { vuln: '취약', poison: '중독', burn: '화염', lightning: '번개', tempo: '연계' };
 
   const STATUS_INFO = {
     str:        { icon: '💪', name: '힘',   good: true,  tip: '공격 1회당 피해 +수치 (전투 동안)' },
@@ -570,9 +604,19 @@ const Core = (() => {
     thorns:     { icon: '🌵', name: '가시', good: true,  tip: '공격받을 때마다 공격자에게 수치만큼 피해 (전투 동안)' },
     tempThorns: { icon: '🔁', name: '반격', good: true,  tip: '이번 라운드 동안 공격받을 때마다 수치만큼 피해' },
     poison:     { icon: '🧪', name: '독',   good: false, tip: '턴 시작 시 수치만큼 피해(방어도 무시), 이후 1 감소' },
-    burn:       { icon: '🔥', name: '화상', good: false, tip: '턴 시작 시 피해 4(방어도 무시). 수치 = 남은 턴' },
+    burn:       { icon: '🔥', name: '화상', good: false, tip: '턴 시작 시 피해 4 + 업화 수치(방어도 무시). 수치 = 남은 턴' },
     vuln:       { icon: '💔', name: '취약', good: false, tip: '받는 공격 피해 50% 증가. 라운드 종료 시 1 감소' },
     weak:       { icon: '🥀', name: '약화', good: false, tip: '주는 공격 피해 25% 감소. 라운드 종료 시 1 감소' },
+    // 계열 강화
+    charge:     { icon: '⚡', name: '충전', good: true,  tip: '번개 카드의 타격마다 피해 +수치. 번개 카드를 쓸 때마다 +1 (전투 동안)' },
+    vulnAmp:    { icon: '🎯', name: '급소', good: true,  tip: '취약한 적에게 주는 공격 피해가 수치%만큼 더 늘어난다 (전투 동안)' },
+    poisonAmp:  { icon: '☣️', name: '역병', good: true,  tip: '적에게 독을 부여할 때마다 수치만큼 더 부여 (전투 동안)' },
+    burnAmp:    { icon: '🌋', name: '업화', good: true,  tip: '적의 화상 피해 +수치 (전투 동안)' },
+    bonusEnergy:{ icon: '🔋', name: '과부하', good: true, tip: '매 턴 시작 시 에너지 +수치 (전투 동안)' },
+    nextEnergy: { icon: '🔌', name: '축전', good: true,  tip: '다음 턴 시작 시 에너지 +수치' },
+    nextDraw:   { icon: '🃏', name: '준비', good: true,  tip: '다음 턴 시작 시 카드를 수치만큼 더 뽑는다' },
+    bonusDraw:  { icon: '📚', name: '가속', good: true,  tip: '매 턴 시작 시 카드를 수치만큼 더 뽑는다 (전투 동안)' },
+    tempCombo:  { icon: '🔗', name: '연계', good: true,  tip: '이번 턴 동안 카드를 쓸 때마다 적에게 수치만큼 공격' },
   };
 
   /* ---------- 미리보기 텍스트 ---------- */
@@ -588,6 +632,13 @@ const Core = (() => {
     const v = Math.max(0, base + G.P.dex);
     return `<b class="${G.P.dex > 0 ? 'up' : ''}">${v}</b>`;
   }
+  // 번개 카드: 충전 수치가 타격마다 더해진다
+  function boltTxt(G, base) {
+    if (!inBattle(G)) return `<b>${base}</b>`;
+    const v = atkDamage(base + G.P.charge, G.P, G.E);
+    return `<b class="${v > base ? 'up' : v < base ? 'down' : ''}">${v}</b>`;
+  }
+  const eVal = (G, k) => inBattle(G) ? G.E[k] : 0;
 
   /* ---------- 카드 합성 레벨 ----------
      같은 카드(같은 레벨) 2장을 겹치면 레벨 +1. 비용은 그대로, 수치는 배율만큼 증가.
@@ -597,14 +648,17 @@ const Core = (() => {
   const LV_SUFFIX = ['', '', '+', '++'];
   const scaler = lv => n => lv === 1 ? n : Math.round(n * LV_MULT[lv]);
 
-  /* ---------- 카드 21종 (L = 레벨에 따른 수치 변환) ---------- */
+  /* ---------- 카드 47종 ----------
+     desc(G, L, lv) / play(G, L, x, lv): L = 레벨에 따른 수치 변환, x = X 비용 카드에 쓴 에너지
+     tag = 덱 계열 (TAG_LABEL). cost: 'X' = 남은 에너지를 전부 쓴다.
+     번개 계열 카드는 쓸 때마다 충전 +1 (noCharge 제외) */
   const CARDS = {
     // 공격 7
     slash:     { name: '베기',       type: 'attack', cost: 1, icon: '🗡️',
                  desc: (G, L) => `피해 ${dmgTxt(G, L(6))}`, play: (G, L) => attack(G, L(6)) },
     twin:      { name: '연속 베기',   type: 'attack', cost: 1, icon: '⚔️',
                  desc: (G, L) => `피해 ${dmgTxt(G, L(3))} × 2`, play: (G, L) => attack(G, L(3), 2) },
-    bash:      { name: '강타',       type: 'attack', cost: 2, icon: '🔨',
+    bash:      { name: '강타',       type: 'attack', cost: 2, icon: '🔨', tag: 'vuln',
                  desc: (G, L) => `피해 ${dmgTxt(G, L(10))}<br>취약 ${L(2)} 부여`, play: (G, L) => { attack(G, L(10)); debuffEnemy(G, 'vuln', L(2)); } },
     flurry:    { name: '질풍 연타',   type: 'attack', cost: 2, icon: '🌪️',
                  desc: (G, L) => `피해 ${dmgTxt(G, L(3))} × 4`, play: (G, L) => attack(G, L(3), 4) },
@@ -616,8 +670,8 @@ const Core = (() => {
                    return inBattle(G) ? `현재 방어도${mult}만큼 피해 ${dmgTxt(G, L(G.P.block))}` : `현재 방어도${mult}만큼 피해`;
                  },
                  play: (G, L) => attack(G, L(G.P.block)) },
-    thunder:   { name: '낙뢰',       type: 'attack', cost: 2, icon: '⚡',
-                 desc: (G, L) => `피해 ${dmgTxt(G, L(11))}<br>방어도 무시`, play: (G, L) => attack(G, L(11), 1, true) },
+    thunder:   { name: '낙뢰',       type: 'attack', cost: 2, icon: '⚡', tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(11))}<br>방어도 무시`, play: (G, L) => bolt(G, L(11)) },
     // 방어 4
     defend:    { name: '방어',       type: 'defense', cost: 1, icon: '🛡️',
                  desc: (G, L) => `방어도 ${blkTxt(G, L(5))}`, play: (G, L) => gainBlock(G, L(5)) },
@@ -628,33 +682,107 @@ const Core = (() => {
     thornmail: { name: '가시 갑옷',   type: 'defense', cost: 2, icon: '🌵',
                  desc: (G, L) => `방어도 ${blkTxt(G, L(7))}<br>가시 +${L(2)} (전투 동안)`, play: (G, L) => { gainBlock(G, L(7)); buffSelf(G, 'thorns', L(2)); } },
     // 상태이상 4
-    poisonblade:{ name: '독 단검',    type: 'status', cost: 1, icon: '🧪',
+    poisonblade:{ name: '독 단검',    type: 'status', cost: 1, icon: '🧪', tag: 'poison',
                  desc: (G, L) => `피해 ${dmgTxt(G, L(3))}<br>독 ${L(5)} 부여`, play: (G, L) => { attack(G, L(3)); debuffEnemy(G, 'poison', L(5)); } },
-    fireball:  { name: '화염구',     type: 'status', cost: 2, icon: '🔥',
+    fireball:  { name: '화염구',     type: 'status', cost: 2, icon: '🔥', tag: 'burn',
                  desc: (G, L) => `피해 ${dmgTxt(G, L(7))}<br>화상 ${L(3)} 부여`, play: (G, L) => { attack(G, L(7)); debuffEnemy(G, 'burn', L(3)); } },
-    expose:    { name: '약점 간파',   type: 'status', cost: 1, icon: '💔',
+    expose:    { name: '약점 간파',   type: 'status', cost: 0, icon: '💔', tag: 'vuln',
                  desc: (G, L) => `취약 ${L(3)} 부여<br>카드 ${L(1)}장 뽑기`, play: (G, L) => { debuffEnemy(G, 'vuln', L(3)); drawCards(G, L(1)); } },
     intimidate:{ name: '위협',       type: 'status', cost: 1, icon: '🥀',
                  desc: (G, L) => `약화 ${L(2)} 부여<br>방어도 ${blkTxt(G, L(3))}`, play: (G, L) => { debuffEnemy(G, 'weak', L(2)); gainBlock(G, L(3)); } },
     // 강화 3
-    focus:     { name: '힘 집중',     type: 'buff', cost: 1, icon: '💪', exhaust: true,
+    focus:     { name: '힘 집중',     type: 'buff', cost: 0, icon: '💪', exhaust: true,
                  desc: (G, L) => `힘 +${L(2)}<br>(전투 동안)`, play: (G, L) => buffSelf(G, 'str', L(2)) },
-    resolve:   { name: '수호 의지',   type: 'buff', cost: 1, icon: '🌀', exhaust: true,
+    resolve:   { name: '수호 의지',   type: 'buff', cost: 0, icon: '🌀', exhaust: true,
                  desc: (G, L) => `민첩 +${L(2)}<br>(전투 동안)`, play: (G, L) => buffSelf(G, 'dex', L(2)) },
     rage:      { name: '분노 각성',   type: 'buff', cost: 0, icon: '😡',
                  desc: (G, L) => `이번 턴 힘 +${L(3)}`, play: (G, L) => buffSelf(G, 'tempStr', L(3)) },
     // 특수 3
-    plan:      { name: '전략 수립',   type: 'special', cost: 0, icon: '📜',
+    plan:      { name: '전략 수립',   type: 'special', cost: 0, icon: '📜', tag: 'tempo',
                  desc: (G, L) => `카드 ${L(2)}장 뽑기`, play: (G, L) => drawCards(G, L(2)) },
-    meditate:  { name: '명상',       type: 'special', cost: 0, icon: '🧘', exhaust: true,
-                 desc: (G, L) => `에너지 +${L(2)}`, play: (G, L) => { G.P.energy += L(2); G.on('energy', L(2)); } },
+    meditate:  { name: '명상',       type: 'special', cost: 0, icon: '🧘', exhaust: true, tag: 'tempo',
+                 desc: (G, L) => `에너지 +${L(2)}<br>카드 ${L(1)}장 뽑기`, play: (G, L) => { G.P.energy += L(2); G.on('energy', L(2)); drawCards(G, L(1)); } },
     heal:      { name: '치유의 빛',   type: 'special', cost: 1, icon: '✨', exhaust: true,
                  desc: (G, L) => `체력 ${L(8)} 회복`, play: (G, L) => healPlayer(G, L(8)) },
+
+    /* ===== 취약 계열: 취약을 쌓고, 취약한 적을 크게 때린다 ===== */
+    rend:      { name: '상처 찢기',   type: 'attack', cost: 1, tag: 'vuln',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(6))}<br>적이 취약이면 2회`,
+                 play: (G, L) => attack(G, L(6), G.E.vuln > 0 ? 2 : 1) },
+    crack:     { name: '균열',       type: 'status', cost: 0, tag: 'vuln', exhaust: true,
+                 desc: (G, L) => `취약 ${L(2)} 부여`, play: (G, L) => debuffEnemy(G, 'vuln', L(2)) },
+    weakspot:  { name: '급소 노리기', type: 'buff', cost: 0, tag: 'vuln', exhaust: true,
+                 desc: (G, L) => `취약한 적에게<br>공격 피해 +${L(25)}%`, play: (G, L) => buffSelf(G, 'vulnAmp', L(25)) },
+    shatter:   { name: '산산조각',   type: 'attack', cost: 2, tag: 'vuln',
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(5))} × ${Math.max(1, G.E.vuln)}<br>(적 취약 수치)` : `피해 ${L(5)} ×<br>적 취약 수치`,
+                 play: (G, L) => attack(G, L(5), Math.max(1, G.E.vuln)) },
+
+    /* ===== 중독 계열: 독을 쌓고 불린다 ===== */
+    toxiccloud:{ name: '독안개',     type: 'status', cost: 1, tag: 'poison',
+                 desc: (G, L) => `독 ${L(5)} 부여<br>약화 1 부여`, play: (G, L) => { debuffEnemy(G, 'poison', L(5)); debuffEnemy(G, 'weak', 1); } },
+    venomfang: { name: '독니',       type: 'attack', cost: 1, tag: 'poison',
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(4) + G.E.poison)}<br>(+적의 독)` : `피해 ${L(4)}<br>+ 적의 독 수치`,
+                 play: (G, L) => attack(G, L(4) + G.E.poison) },
+    catalyst:  { name: '촉매',       type: 'status', cost: 2, tag: 'poison', exhaust: true,
+                 desc: (G, L) => `적의 독 ×${L(2)}`,
+                 play: (G, L) => { const add = G.E.poison * (L(2) - 1); if (add > 0) { G.E.poison += add; G.on('enemyStatus', { s: 'poison', v: add }); } } },
+    plague:    { name: '역병',       type: 'buff', cost: 0, tag: 'poison', exhaust: true,
+                 desc: (G, L) => `독 부여 시<br>+${L(2)} 더 부여`, play: (G, L) => buffSelf(G, 'poisonAmp', L(2)) },
+    toxicburst:{ name: '독 폭발',     type: 'status', cost: 2, tag: 'poison',
+                 desc: (G, L, lv) => `적의 독 피해를<br>즉시 ${lv}번 일으킴`,
+                 play: (G, L, x, lv) => { for (let i = 0; i < lv && G.E.hp > 0 && G.E.poison > 0; i++) poisonTick(G, false); } },
+
+    /* ===== 화염 계열: 화상을 길게 걸고, 화상을 터뜨린다 ===== */
+    ember:     { name: '불씨',       type: 'status', cost: 0, tag: 'burn',
+                 desc: (G, L) => `화상 ${L(2)} 부여`, play: (G, L) => debuffEnemy(G, 'burn', L(2)) },
+    flamewall: { name: '화염 방벽',   type: 'defense', cost: 1, tag: 'burn',
+                 desc: (G, L) => `방어도 ${blkTxt(G, L(6))}<br>화상 ${L(1)} 부여`, play: (G, L) => { gainBlock(G, L(6)); debuffEnemy(G, 'burn', L(1)); } },
+    combust:   { name: '연소',       type: 'attack', cost: 1, tag: 'burn',
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(4) + 4 * G.E.burn)}<br>(화상 1당 +4)` : `피해 ${L(4)}<br>+ 적 화상 1당 4`,
+                 play: (G, L) => attack(G, L(4) + 4 * G.E.burn) },
+    inferno:   { name: '업화',       type: 'buff', cost: 0, tag: 'burn', exhaust: true,
+                 desc: (G, L) => `화상 피해 +${L(3)}<br>(전투 동안)`, play: (G, L) => buffSelf(G, 'burnAmp', L(3)) },
+    firestorm: { name: '화염 폭풍',   type: 'attack', cost: 2, tag: 'burn',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(5))} × 2<br>화상 ${L(2)} 부여`, play: (G, L) => { attack(G, L(5), 2); debuffEnemy(G, 'burn', L(2)); } },
+
+    /* ===== 번개 계열: 방어도 무시 + 충전이 쌓일수록 강해진다 ===== */
+    spark:     { name: '스파크',     type: 'attack', cost: 0, tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(3))}<br>방어도 무시`, play: (G, L) => bolt(G, L(3)) },
+    chain:     { name: '연쇄 번개',   type: 'attack', cost: 1, tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(3))} × 2<br>방어도 무시`, play: (G, L) => bolt(G, L(3), 2) },
+    storm:     { name: '뇌우',       type: 'attack', cost: 2, tag: 'lightning',
+                 desc: (G, L) => `피해 ${boltTxt(G, L(3))} × 3<br>방어도 무시`, play: (G, L) => bolt(G, L(3), 3) },
+    discharge: { name: '방전',       type: 'attack', cost: 1, tag: 'lightning', noCharge: true,
+                 desc: (G, L) => inBattle(G) ? `피해 ${dmgTxt(G, L(4) * G.P.charge)}<br>충전을 모두 소모` : `충전 1당 피해 ${L(4)}<br>충전을 모두 소모`,
+                 play: (G, L) => { const ch = G.P.charge; G.P.charge = 0; if (ch > 0) attack(G, L(4) * ch, 1, true); } },
+    staticfield:{ name: '정전기장',   type: 'buff', cost: 0, tag: 'lightning', noCharge: true, exhaust: true,
+                 desc: (G, L) => `충전 +${L(2)}`, play: (G, L) => buffSelf(G, 'charge', L(2)) },
+
+    /* ===== 연계 계열: 에너지를 늘리고 한 턴에 카드를 많이 쓴다 ===== */
+    quickjab:  { name: '잽',         type: 'attack', cost: 0, tag: 'tempo',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(4))}<br>카드 1장 뽑기`, play: (G, L) => { attack(G, L(4)); drawCards(G, 1); } },
+    momentum:  { name: '기세',       type: 'attack', cost: 1, tag: 'tempo',
+                 desc: (G, L) => (inBattle(G) ? `피해 ${dmgTxt(G, L(3))} × ${G.P.turnPlayed + 1}<br>(쓴 카드 수+1)` : `피해 ${L(3)}씩<br>(쓴 카드 수+1)회`) + `<br>카드 ${L(1)}장 뽑기`,
+                 play: (G, L) => { attack(G, L(3), G.P.turnPlayed + 1); drawCards(G, L(1)); } },
+    flowstate: { name: '물 흐르듯',   type: 'buff', cost: 0, tag: 'tempo',
+                 desc: (G, L) => `카드 쓸 때마다<br>공격 ${L(3)} (이번 턴)<br>카드 ${L(1)}장 뽑기`,
+                 play: (G, L) => { buffSelf(G, 'tempCombo', L(3)); drawCards(G, L(1)); } },
+    adrenaline:{ name: '아드레날린', type: 'special', cost: 0, tag: 'tempo', exhaust: true,
+                 desc: (G, L) => `에너지 +${L(1)}<br>카드 ${L(2)}장 뽑기`,
+                 play: (G, L) => { G.P.energy += L(1); G.on('energy', L(1)); drawCards(G, L(2)); } },
+    battery:   { name: '축전',       type: 'special', cost: 1, tag: 'tempo',
+                 desc: (G, L) => `다음 턴<br>에너지 +${L(2)}<br>카드 +${L(2)}장`,
+                 play: (G, L) => { buffSelf(G, 'nextEnergy', L(2)); buffSelf(G, 'nextDraw', L(2)); } },
+    overclock: { name: '과부하',     type: 'buff', cost: 0, tag: 'tempo', exhaust: true,
+                 desc: (G, L) => `매 턴 에너지 +${L(1)}<br>매 턴 카드 +1장`,
+                 play: (G, L) => { buffSelf(G, 'bonusEnergy', L(1)); buffSelf(G, 'bonusDraw', 1); } },
+    whirlwind: { name: '회오리 베기', type: 'attack', cost: 'X', tag: 'tempo',
+                 desc: (G, L) => `피해 ${dmgTxt(G, L(5))} × X<br>카드 1장 뽑기`, play: (G, L, x) => { attack(G, L(5), x); drawCards(G, 1); } },
   };
   const cardName = card => CARDS[card.id].name + LV_SUFFIX[card.lv];
   for (const id in CARDS) CARDS[id].id = id;
 
-  const STARTING_DECK = ['slash','slash','slash','slash','slash','defend','defend','defend','defend','bash'];
+  const STARTING_DECK = ['slash','slash','slash','slash','defend','defend','defend','defend','bash'];
   const REWARD_POOL = Object.keys(CARDS).filter(id => id !== 'slash' && id !== 'defend');
 
   /* ---------- 몬스터: 공격 패턴을 순서대로 반복 ---------- */
@@ -670,30 +798,45 @@ const Core = (() => {
       { name: '뼈 저주',     acts: [{ t: 'weak', v: 2 }, { t: 'atk', v: 7 }] },
       { name: '내려찍기',   acts: [{ t: 'atk', v: 12 }] },
     ]},
-    golem: { name: '저주받은 골렘', sprite: '🗿', hp: 50, tag: '정예 몬스터', cls: 'elite', moves: [
+    golem: { name: '저주받은 골렘', sprite: '🗿', hp: 60, tag: '정예 몬스터', cls: 'elite', moves: [
       { name: '바위 껍질',   acts: [{ t: 'block', v: 12 }, { t: 'vuln', v: 2 }] },
       { name: '주먹질',     acts: [{ t: 'atk', v: 10 }] },
       { name: '대지 분쇄',   acts: [{ t: 'atk', v: 16 }] },
       { name: '룬 충전',     acts: [{ t: 'str', v: 2 }, { t: 'atk', v: 6, n: 2 }] },
     ]},
     // 숨은 설정: 원래 던전의 수호자였으나 저주로 타락했다 (이름·외형에만 반영)
-    boss: { name: '타락한 수호자', sprite: '🛡️', hp: 75, tag: '최종 보스', cls: 'boss', moves: [
+    boss: { name: '타락한 수호자', sprite: '🛡️', hp: 95, tag: '최종 보스', cls: 'boss', moves: [
       { name: '저주받은 검',  acts: [{ t: 'atk', v: 12 }] },
       { name: '부패의 숨결',  acts: [{ t: 'block', v: 10 }, { t: 'poison', v: 4 }] },
       { name: '삼연격',       acts: [{ t: 'atk', v: 6, n: 3 }] },
       { name: '힘을 모은다',  acts: [{ t: 'block', v: 14 }, { t: 'str', v: 2 }, { t: 'weak', v: 2 }] },
       { name: '심판의 일격',  acts: [{ t: 'atk', v: 22 }] },
     ]},
+    // 변종: 기존 도트(art)를 색만 바꿔 재사용
+    vampbat: { name: '흡혈 박쥐 떼', art: 'bat', tint: 'hue-rotate(-40deg) saturate(1.6)', hp: 38, tag: '세 번째 몬스터', cls: '', moves: [
+      { name: '흡혈',       acts: [{ t: 'atk', v: 7 }] },
+      { name: '날개 폭풍',   acts: [{ t: 'atk', v: 3, n: 3 }] },
+      { name: '초음파',     acts: [{ t: 'weak', v: 2 }, { t: 'atk', v: 6 }] },
+    ]},
+    skelknight: { name: '해골 기사', art: 'skeleton', tint: 'hue-rotate(180deg) saturate(1.4)', hp: 54, tag: '네 번째 몬스터', cls: '', moves: [
+      { name: '방패 벽',     acts: [{ t: 'block', v: 12 }, { t: 'atk', v: 6 }] },
+      { name: '돌진',       acts: [{ t: 'atk', v: 14 }] },
+      { name: '저주의 검',   acts: [{ t: 'vuln', v: 2 }, { t: 'atk', v: 8 }] },
+      { name: '연속 베기',   acts: [{ t: 'atk', v: 6, n: 2 }] },
+    ]},
   };
 
-  // 흥미 곡선 6구간
+  // 흥미 곡선: 전투 5번(매번 보상) + 모닥불 2번 → 보스
   const STAGES = [
-    { label: '훅',   kind: 'battle', enemy: 'bat',      reward: true,  title: '첫 번째 전투' },
-    { label: '상승', kind: 'battle', enemy: 'skeleton', reward: true,  title: '두 번째 전투' },
-    { label: '휴식', kind: 'rest',                                     title: '모닥불' },
-    { label: '상승', kind: 'battle', enemy: 'golem',    reward: true,  title: '정예 전투' },
-    { label: '절정', kind: 'battle', enemy: 'boss',     reward: false, title: '최종 보스' },
-    { label: '결말', kind: 'result',                                   title: '결말' },
+    { label: '훅',   kind: 'battle', enemy: 'bat',        reward: true,  room: '박쥐 굴',     title: '첫 번째 전투' },
+    { label: '상승', kind: 'battle', enemy: 'skeleton',   reward: true,  room: '해골 회랑',   title: '두 번째 전투' },
+    { label: '상승', kind: 'battle', enemy: 'vampbat',    reward: true,  room: '피의 동굴',   title: '세 번째 전투' },
+    { label: '휴식', kind: 'rest',                                       room: '모닥불',      title: '모닥불' },
+    { label: '상승', kind: 'battle', enemy: 'skelknight', reward: true,  room: '기사의 묘',   title: '네 번째 전투' },
+    { label: '정예', kind: 'battle', enemy: 'golem',      reward: true,  room: '골렘의 방',   title: '정예 전투' },
+    { label: '휴식', kind: 'rest',                                       room: '마지막 모닥불', title: '모닥불' },
+    { label: '절정', kind: 'battle', enemy: 'boss',       reward: false, room: '수호자의 방', title: '최종 보스' },
+    { label: '결말', kind: 'result',                                     room: '출구',        title: '결말' },
   ];
 
   /* ---------- 유틸 ---------- */
@@ -707,7 +850,7 @@ const Core = (() => {
     return {
       stage: 0,
       deck: STARTING_DECK.slice(),
-      acquired: [],
+      acquired: [], removed: [],
       P: { hp: CFG.PLAYER_MAX_HP, maxHp: CFG.PLAYER_MAX_HP },
       E: null, inBattle: false,
       draw: [], discard: [], exhaust: [], hand: [],
@@ -720,7 +863,7 @@ const Core = (() => {
   function atkDamage(base, A, D) {
     let d = base + (A.str || 0) + (A.tempStr || 0);
     if (A.weak > 0) d = Math.floor(d * 0.75);
-    if (D.vuln > 0) d = Math.floor(d * 1.5);
+    if (D.vuln > 0) d = Math.floor(d * (1.5 + (A.vulnAmp || 0) / 100));
     return Math.max(0, d);
   }
   function applyDamage(T, amount, ignoreBlock) {
@@ -741,7 +884,18 @@ const Core = (() => {
     }
   }
   function gainBlock(G, base) { const v = Math.max(0, base + G.P.dex); G.P.block += v; G.on('playerBlock', v); }
-  function debuffEnemy(G, s, v) { G.E[s] += v; G.on('enemyStatus', { s, v }); }
+  function debuffEnemy(G, s, v) {
+    if (s === 'poison') v += G.P.poisonAmp || 0;   // 역병
+    G.E[s] += v; G.on('enemyStatus', { s, v });
+  }
+  // 번개: 방어도 무시, 타격마다 충전 수치만큼 피해 추가
+  function bolt(G, base, n = 1) { attack(G, base + (G.P.charge || 0), n, true); }
+  // 독 피해 1회 (decay = 턴 시작 처리처럼 독 1 감소)
+  function poisonTick(G, decay) {
+    const E = G.E;
+    const r = applyDamage(E, E.poison, true); if (decay) E.poison--;
+    G.stats.dealt += r.dmg; G.on('enemyHit', { ...r, poison: true });
+  }
   function buffSelf(G, s, v) { G.P[s] += v; G.on('playerBuff', { s, v }); }
   function healPlayer(G, v) { const b = G.P.hp; G.P.hp = Math.min(G.P.maxHp, G.P.hp + v); G.on('playerHeal', G.P.hp - b); }
   function drawCards(G, n) {
@@ -785,7 +939,8 @@ const Core = (() => {
   function startBattle(G, enemyKey) {
     const def = ENEMIES[enemyKey];
     G.E = { key: enemyKey, def, hp: def.hp, maxHp: def.hp, block: 0, str: 0, poison: 0, burn: 0, weak: 0, vuln: 0, moveIdx: 0 };
-    Object.assign(G.P, { block: 0, energy: 0, str: 0, dex: 0, tempStr: 0, thorns: 0, tempThorns: 0, poison: 0, weak: 0, vuln: 0 });
+    Object.assign(G.P, { block: 0, energy: 0, str: 0, dex: 0, tempStr: 0, thorns: 0, tempThorns: 0, poison: 0, weak: 0, vuln: 0,
+      charge: 0, vulnAmp: 0, poisonAmp: 0, burnAmp: 0, bonusEnergy: 0, nextEnergy: 0, nextDraw: 0, bonusDraw: 0, tempCombo: 0, turnPlayed: 0 });
     // 전투 중 카드는 { id, lv } 객체 (합성 레벨은 전투가 끝나면 사라짐)
     G.draw = shuffle(G.deck.map(id => ({ id, lv: 1 }))); G.discard = []; G.exhaust = []; G.hand = [];
     G.inBattle = true;
@@ -800,28 +955,40 @@ const Core = (() => {
       G.on('playerHit', { ...r, poison: true });
       if (P.hp <= 0) { G.inBattle = false; return 'lose'; }
     }
-    P.energy = CFG.ENERGY;
+    P.energy = maxEnergy(G) + P.nextEnergy;
+    P.nextEnergy = 0;
+    P.turnPlayed = 0;
     G.stats.turns++;
-    drawCards(G, CFG.DRAW);
+    const draw = CFG.DRAW + P.bonusDraw + P.nextDraw;
+    P.nextDraw = 0;
+    drawCards(G, draw);
     snapTurn(G);                             // 되돌리기 기준점
     return null;
   }
 
+  function maxEnergy(G) { return CFG.ENERGY + (G.P.bonusEnergy || 0); }
+  // X 비용 카드는 에너지가 1 이상 있어야 쓸 수 있다
+  const needEnergy = c => c.cost === 'X' ? 1 : c.cost;
   function canPlay(G, idx) {
     const card = G.hand[idx];
-    return !!card && G.inBattle && G.P.energy >= CARDS[card.id].cost;
+    return !!card && G.inBattle && G.P.energy >= needEnergy(CARDS[card.id]);
   }
 
   function playCard(G, idx) {
     if (!canPlay(G, idx)) return null;
     const card = G.hand[idx];
     const c = CARDS[card.id];
-    G.P.energy -= c.cost;
+    const x = c.cost === 'X' ? G.P.energy : 0;
+    G.P.energy -= c.cost === 'X' ? x : c.cost;
     G.hand.splice(idx, 1);
     const left = G.hand[idx - 1], right = G.hand[idx];   // 사용한 카드 양옆에 있던 두 장
     G.turnActions++;
     G.stats.used[c.type]++;
-    c.play(G, scaler(card.lv));
+    const combo = G.P.tempCombo;                         // 연계는 이 카드 다음부터 발동
+    c.play(G, scaler(card.lv), x, card.lv);
+    if (c.tag === 'lightning' && !c.noCharge && G.E.hp > 0) buffSelf(G, 'charge', 1);
+    if (combo > 0 && G.E.hp > 0) attack(G, combo);
+    G.P.turnPlayed++;
     (c.exhaust ? G.exhaust : G.discard).push(card);
     if (G.E.hp <= 0) { G.inBattle = false; return 'win'; }
     // 카드를 써서 같은 카드 두 장이 나란히 붙으면 무료 자동 합성
@@ -882,6 +1049,7 @@ const Core = (() => {
     G.discard.push(...G.hand);
     G.hand = [];
     G.P.tempStr = 0;
+    G.P.tempCombo = 0;
   }
 
   // 적 턴 시작: 방어도 초기화, 독·화상 피해
@@ -889,8 +1057,8 @@ const Core = (() => {
     const E = G.E;
     E.block = 0;
     let ticked = false;
-    if (E.poison > 0) { const r = applyDamage(E, E.poison, true); E.poison--; G.stats.dealt += r.dmg; G.on('enemyHit', { ...r, poison: true }); ticked = true; }
-    if (E.burn > 0)   { const r = applyDamage(E, CFG.BURN_DMG, true); E.burn--; G.stats.dealt += r.dmg; G.on('enemyHit', { ...r, burn: true }); ticked = true; }
+    if (E.poison > 0) { poisonTick(G, true); ticked = true; }
+    if (E.burn > 0)   { const r = applyDamage(E, CFG.BURN_DMG + (G.P.burnAmp || 0), true); E.burn--; G.stats.dealt += r.dmg; G.on('enemyHit', { ...r, burn: true }); ticked = true; }
     if (E.hp <= 0) { G.inBattle = false; return 'win'; }
     return ticked ? 'ticked' : null;
   }
@@ -948,12 +1116,36 @@ const Core = (() => {
     return { name: mv.name, items };
   }
 
-  function rewardOptions() { return shuffle(REWARD_POOL.slice()).slice(0, CFG.REWARD_CHOICES); }
+  // 지금 덱의 주력 계열 (직접 얻은 카드에 가중치, 없으면 null)
+  function mainTag(G) {
+    const n = {};
+    G.deck.forEach(id => { const t = CARDS[id].tag; if (t) n[t] = (n[t] || 0) + 1; });
+    G.acquired.forEach(id => { const t = CARDS[id].tag; if (t && G.deck.includes(id)) n[t] = (n[t] || 0) + 1; });
+    const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    return best && n[best] >= 3 ? best : null;
+  }
+  // 보상 후보: 무작위, 단 주력 계열이 있으면 그 계열 카드를 1장 이상 포함
+  function rewardOptions(G) {
+    const opts = shuffle(REWARD_POOL.slice()).slice(0, CFG.REWARD_CHOICES);
+    const tag = G && mainTag(G);
+    if (tag && !opts.some(id => CARDS[id].tag === tag)) {
+      const pick = shuffle(REWARD_POOL.filter(id => CARDS[id].tag === tag))[0];
+      if (pick) opts[opts.length - 1] = pick;
+    }
+    return opts;
+  }
   function addCard(G, cid) { G.deck.push(cid); G.acquired.push(cid); }
+  function canRemove(G) { return G.deck.length > CFG.MIN_DECK; }
+  function removeCard(G, cid) {
+    const i = G.deck.indexOf(cid);
+    if (i < 0 || !canRemove(G)) return false;
+    G.deck.splice(i, 1); G.removed.push(cid);
+    return true;
+  }
   function rest(G) { const b = G.P.hp; G.P.hp = Math.min(G.P.maxHp, G.P.hp + CFG.REST_HEAL); return G.P.hp - b; }
 
   return {
-    CFG, CARDS, ENEMIES, STAGES, STATUS_INFO, TYPE_LABEL, REWARD_POOL,
+    CFG, CARDS, ENEMIES, STAGES, STATUS_INFO, TYPE_LABEL, TAG_LABEL, REWARD_POOL, maxEnergy, mainTag, canRemove, removeCard,
     newRun, startBattle, startPlayerTurn, canPlay, playCard, endPlayerTurn, enemyTicks, enemyAct, endRound,
     runEnemyTurn, intents, currentMove, rewardOptions, addCard, rest, atkDamage,
     MAX_LV, LV_MULT, scaler, cardName, canMerge, mergeCards, moveCard, canUndo, undoTurn,
@@ -965,7 +1157,7 @@ const Core = (() => {
      화면 / 모션 / 입력
      ========================================================= -->
 <script>
-const { CFG, CARDS, ENEMIES, STAGES, STATUS_INFO, TYPE_LABEL } = Core;
+const { CFG, CARDS, ENEMIES, STAGES, STATUS_INFO, TYPE_LABEL, TAG_LABEL } = Core;
 let G = null;
 let busy = false;
 let startTime = 0, endTime = 0, timerHandle = null;
@@ -1086,7 +1278,7 @@ async function playFx({ evt, d, snap }, source) {
         apply(); anim(sprite, 'hit', 300);
         floatText(ez, `${dmgLabel} 가시`, dmgCls);
         await wait(280);
-      } else if (source === 'thunder') {
+      } else if (CARDS[source] && CARDS[source].tag === 'lightning') {
         fxBolt();
         await wait(90);
         apply(); anim(sprite, 'hit', 300);
@@ -1174,6 +1366,18 @@ const ICON_PATHS = {
   battery: '<rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><path d="M10 9.5v5M7.5 12h5"/>',
   heart: `<path d="${HEART_D}"/>`,
   heartPlus: `<path d="${HEART_D}"/><path d="M12 8.5v5M9.5 11h5"/>`,
+  droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  crack: '<circle cx="12" cy="12" r="10"/><path d="m12 2-2 7 4 3-2 10"/>',
+  shards: '<path d="m3 3 6 2-2 6z"/><path d="m21 4-4 7-5-3z"/><path d="m5 21 3-7 6 3z"/><path d="m20 20-6-2 3-5z"/>',
+  biohazard: '<circle cx="12" cy="12" r="2"/><path d="M12 10V3M10.3 13 4.2 16.5M13.7 13l6.1 3.5"/><circle cx="12" cy="12" r="9"/>',
+  spark: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>',
+  fastForward: '<path d="M13 19V5l9 7z"/><path d="M2 19V5l9 7z"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
 };
 function icon(name) {
   return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
@@ -1184,6 +1388,12 @@ const CARD_ICON = {
   poisonblade: 'flask', fireball: 'flame', expose: 'crosshair', intimidate: 'skull',
   focus: 'up', resolve: 'shieldPlus', rage: 'burst',
   plan: 'scroll', meditate: 'battery', heal: 'heartPlus',
+  rend: 'swords', crack: 'crack', weakspot: 'target', shatter: 'shards',
+  toxiccloud: 'cloud', venomfang: 'droplet', catalyst: 'flask', plague: 'biohazard', toxicburst: 'burst',
+  ember: 'flame', flamewall: 'shieldThorn', combust: 'flame', inferno: 'up', firestorm: 'wind',
+  spark: 'spark', chain: 'zap', storm: 'cloud', discharge: 'zap', staticfield: 'battery',
+  quickjab: 'sword', momentum: 'fastForward', flowstate: 'waves', adrenaline: 'rocket',
+  battery: 'battery', overclock: 'gauge', whirlwind: 'wind',
 };
 
 /* =========================================================
@@ -1482,10 +1692,14 @@ function cardEl(card, opts = {}) {
     ${opts.key ? `<div class="key">${opts.key}</div>` : ''}
     <div class="cname">${Core.cardName(card)}</div>
     <div class="cicon">${icon(CARD_ICON[card.id])}</div>
-    <div class="cdesc"><span>${c.desc(opts.G, Core.scaler(card.lv))}</span></div>
-    <div class="ctype">${card.lv > 1 ? `<span class="stars">${'★'.repeat(card.lv)}</span> · ` : ''}${TYPE_LABEL[c.type]}${c.exhaust ? ' · <span class="ex">소멸</span>' : ''}</div>
+    <div class="cdesc"><span>${c.desc(opts.G, Core.scaler(card.lv), card.lv)}</span></div>
+    <div class="ctype">${card.lv > 1 ? `<span class="stars">${'★'.repeat(card.lv)}</span> · ` : ''}${c.tag ? `<span class="tg ${c.tag}">${TAG_LABEL[c.tag]}</span>` : TYPE_LABEL[c.type]}${c.exhaust ? ' · <span class="ex">소멸</span>' : ''}</div>
     ${opts.mergeable ? '<div class="merge-hint">합성 가능</div>' : ''}`;
-  if (c.exhaust) el.title = '소멸: 사용하면 이번 전투 동안 덱에서 제외된다';
+  const tips = [TYPE_LABEL[c.type] + (c.tag ? ` · ${TAG_LABEL[c.tag]} 계열` : '')];
+  if (c.exhaust) tips.push('소멸: 사용하면 이번 전투 동안 덱에서 제외된다');
+  if (c.cost === 'X') tips.push('X: 남은 에너지를 전부 쓴다');
+  if (c.tag === 'lightning' && !c.noCharge) tips.push('번개: 쓸 때마다 충전 +1');
+  el.title = tips.join('\n');
   return el;
 }
 
@@ -1497,12 +1711,11 @@ function statusBadges(X, keys) {
 }
 
 /* ---------- 던전 층 표시 (B1 → B6) / 타이머 ---------- */
-const ROOM_NAME = ['박쥐 굴', '해골 회랑', '모닥불', '골렘의 방', '수호자의 방', '출구'];
 function renderStages() {
   $('stages').innerHTML = STAGES.map((st, i) => {
     const cls = !G ? '' : i < G.stage ? 'done' : i === G.stage ? 'now' : '';
-    const room = cls === 'now' ? `<span class="room">${ROOM_NAME[i]}</span>` : '';
-    return `<li class="${cls}" title="B${i + 1} ${ROOM_NAME[i]}"><span class="node"></span>B${i + 1}${room}</li>`;
+    const room = cls === 'now' ? `<span class="room">${st.room}</span>` : '';
+    return `<li class="${cls}" title="B${i + 1} ${st.room}"><span class="node"></span>B${i + 1}${room}</li>`;
   }).join('');
 }
 function startTimer() {
@@ -1533,8 +1746,9 @@ async function enterStage(i) {
     $('enemy-tag').textContent = e.tag;
     $('enemy-tag').className = 'f-label ' + e.cls;
     $('enemy-name').textContent = e.name;
-    $('enemy-sprite').innerHTML = MONSTER_SVG[st.enemy];
+    $('enemy-sprite').innerHTML = MONSTER_SVG[e.art || st.enemy];
     $('enemy-sprite').className = 'enemy-sprite ' + e.cls;
+    $('enemy-sprite').firstElementChild.style.filter = e.tint || '';   // 변종 색 (피격 효과와 겹치지 않게 안쪽 svg에)
     showScreen('battle');
     log('적의 <b>다음 행동</b>을 확인하세요. 같은 카드는 드래그로 겹쳐 <b>합성</b>할 수 있다 (에너지 1)');
     renderBattle();
@@ -1563,7 +1777,8 @@ function renderStats(S = G) {
   $('player-hp-label').textContent = `${P.hp} / ${P.maxHp}`;
   $('player-block').innerHTML = `${icon('shield')}${P.block}`;
   $('player-block').classList.toggle('zero', P.block === 0);
-  $('player-statuses').innerHTML = statusBadges(P, ['str', 'tempStr', 'dex', 'thorns', 'tempThorns', 'poison', 'vuln', 'weak']);
+  $('player-statuses').innerHTML = statusBadges(P, ['str', 'tempStr', 'dex', 'thorns', 'tempThorns', 'charge', 'vulnAmp', 'poisonAmp', 'burnAmp',
+    'bonusEnergy', 'bonusDraw', 'nextEnergy', 'nextDraw', 'tempCombo', 'poison', 'vuln', 'weak']);
 }
 
 // 손패·에너지·더미·다음 행동
@@ -1572,7 +1787,7 @@ function renderHand() {
   const it = Core.intents(G);
   $('enemy-intent').innerHTML = `<span class="mv">다음 행동 · ${it.name}</span>` +
     it.items.map(x => `<span class="it ${x.cls}">${icon(x.icon)}${x.text}</span>`).join('');
-  $('energy-num').textContent = `${P.energy}/${CFG.ENERGY}`;
+  $('energy-num').textContent = `${P.energy}/${Core.maxEnergy(G)}`;
   $('energy').classList.toggle('empty', P.energy === 0);
   $('pile-draw').textContent = `뽑을 카드 ${G.draw.length}`;
   $('pile-discard').textContent = `버린 카드 ${G.discard.length}`;
@@ -1827,23 +2042,86 @@ async function loseBattle() {
 }
 
 /* ---------- 보상 ---------- */
+// 1단계: 카드 추가 (3장 중 1장 또는 건너뛰기) → 2단계: 덱에서 카드 1장 제거 (또는 건너뛰기)
+let rewardStep = null;   // 현재 단계의 건너뛰기 동작
+function rewardStatus() {
+  const tag = Core.mainTag(G);
+  $('reward-status').innerHTML = `현재 체력 <b>${G.P.hp}/${G.P.maxHp}</b> · 덱 <b>${G.deck.length}장</b>` +
+    (tag ? ` · 주력 계열 <span class="tg ${tag}">${TAG_LABEL[tag]}</span>` : '');
+}
 function showReward(mode) {
   const box = $('reward-choices');
   box.innerHTML = '';
+  box.className = 'choices';
   let picked = false;
-  Core.rewardOptions().forEach(cid => {
+  const done = cid => {
+    if (picked) return;
+    picked = true;
+    if (cid) Core.addCard(G, cid);
+    showRemove();
+  };
+  Core.rewardOptions(G).forEach(cid => {
     const el = cardEl(cid);
-    el.addEventListener('click', () => {
-      if (picked) return;
-      picked = true;
-      Core.addCard(G, cid);
-      nextStage();
-    });
+    el.addEventListener('click', () => done(cid));
     box.appendChild(el);
   });
+  rewardStep = () => done(null);
   $('reward-head').textContent = mode === 'rest' ? '마력 탐색' : '승리';
-  $('reward-status').innerHTML = `현재 체력 <b>${G.P.hp}/${G.P.maxHp}</b> · 덱 <b>${G.deck.length}장</b>`;
+  $('reward-title').textContent = '카드 한 장을 고르세요';
+  $('reward-sub').textContent = '던전의 마력이 카드로 맺혔다. 지금 덱과 어울리는 카드를 골라 덱에 넣는다';
+  $('btn-reward-skip').textContent = '카드 받지 않기';
+  rewardStatus();
   showScreen('screen-reward');
+}
+// 제거 모션: 고른 카드가 들려 흔들린 뒤 잿빛으로 날아간다.
+// 같은 카드가 더 남아 있으면 자리에 다시 나타나고 장수 배지가 줄어든다
+async function animRemove(box, el, cid, left) {
+  box.classList.add('locked');
+  $('btn-reward-skip').disabled = true;
+  const cnt = el.querySelector('.cnt');
+  if (cnt) cnt.style.visibility = 'hidden';
+  el.insertAdjacentHTML('beforeend', '<div class="remove-label">덱에서 제외</div>');
+  el.classList.add('removing');
+  rewardStatus();
+  await wait(1000);
+  if (left > 0) {
+    el.classList.remove('removing');
+    el.querySelector('.remove-label').remove();
+    el.style.opacity = '.35';
+    anim(el, 'merged', 550);
+    if (left > 1) { cnt.textContent = `×${left}`; cnt.style.visibility = ''; anim(cnt, 'bump', 700); }
+    else cnt.remove();
+    await wait(600);
+  }
+  $('btn-reward-skip').disabled = false;
+  await banner('카드 제거', Core.cardName({ id: cid, lv: 1 }), `덱 ${G.deck.length}장`, 800);
+}
+function showRemove() {
+  if (!Core.canRemove(G)) { nextStage(); return; }
+  const box = $('reward-choices');
+  box.innerHTML = '';
+  box.className = 'choices compact remove';
+  let picked = false;
+  const count = {};
+  const done = async (cid, el) => {
+    if (picked) return;
+    picked = true;
+    if (cid && Core.removeCard(G, cid)) await animRemove(box, el, cid, count[cid] - 1);
+    nextStage();
+  };
+  G.deck.forEach(id => count[id] = (count[id] || 0) + 1);
+  const order = Object.keys(CARDS);
+  Object.keys(count).sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach(id => {
+    const el = cardEl(id);
+    if (count[id] > 1) el.insertAdjacentHTML('beforeend', `<span class="cnt">×${count[id]}</span>`);
+    el.addEventListener('click', () => done(id, el));
+    box.appendChild(el);
+  });
+  rewardStep = () => done(null);
+  $('reward-title').textContent = '덱에서 뺄 카드를 고르세요';
+  $('reward-sub').textContent = `약한 카드를 빼면 주력 카드가 더 자주 손에 들어온다. 덱은 최소 ${CFG.MIN_DECK}장`;
+  $('btn-reward-skip').textContent = '빼지 않기';
+  rewardStatus();
 }
 
 /* ---------- 휴식 ---------- */
@@ -1916,8 +2194,9 @@ function showResult(win) {
     ['카드 합성', `${G.stats.merges}회 (자동 ${G.stats.autoMerges})`],
   ];
   $('result-grid').innerHTML = stats.map(([k, v]) => `<div class="stat-box"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
-  $('result-cards').innerHTML = G.acquired.length
-    ? G.acquired.map(id => `<span class="mini ${CARDS[id].type}">${CARDS[id].name}</span>`).join('')
+  $('result-cards').innerHTML = (G.acquired.length || G.removed.length)
+    ? G.acquired.map(id => `<span class="mini ${CARDS[id].type}">${CARDS[id].name}</span>`).join('') +
+      G.removed.map(id => `<span class="mini removed" title="덱에서 뺀 카드">${CARDS[id].name}</span>`).join('')
     : '<span class="status-line">없음</span>';
   showScreen('screen-result');
 }
@@ -1931,6 +2210,7 @@ $('rest-card').addEventListener('click', restCard);
 $('pile-draw').addEventListener('click', showDeck);
 $('pile-discard').addEventListener('click', showDeck);
 $('btn-deck-reward').addEventListener('click', showDeck);
+$('btn-reward-skip').addEventListener('click', () => rewardStep && rewardStep());
 $('btn-deck-rest').addEventListener('click', showDeck);
 $('btn-deck-close').addEventListener('click', () => $('deckview').classList.add('hidden'));
 
