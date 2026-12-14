@@ -482,7 +482,7 @@
   <!-- 시작 화면 -->
   <section id="screen-start" class="screen start">
     <div class="start-copy">
-      <p class="eyebrow">턴제 카드 배틀 · 한 판 8~12분</p>
+      <p class="eyebrow">턴제 카드 배틀 · 한 판 3~5분</p>
       <h2>운명의 카드 던전</h2>
       <p class="lede">오래전 마법사들이 봉인한 던전에 저주가 퍼지기 시작했다. 이곳에서는 어떤 무기도 통하지 않고, 마법이 깃든 카드만이 너를 지켜 준다. 몬스터를 쓰러뜨리며 마지막 방의 수호자에게 다가가자.</p>
       <ul class="rules">
@@ -816,24 +816,24 @@ const Core = (() => {
   /* ---------- 몬스터: 공격 패턴을 순서대로 반복 ---------- */
   // acts: atk{v,n} 공격, block{v} 방어, str{v} 힘 강화, poison/weak/vuln{v} 플레이어에게 상태이상
   const ENEMIES = {
-    bat: { name: '동굴 박쥐', sprite: '🦇', hp: 24, tag: '첫 번째 몬스터', cls: '', moves: [
+    bat: { name: '동굴 박쥐', sprite: '🦇', hp: 18, tag: '첫 번째 몬스터', cls: '', moves: [
       { name: '물어뜯기',   acts: [{ t: 'atk', v: 5 }] },
       { name: '연속 할퀴기', acts: [{ t: 'atk', v: 4, n: 2 }] },
       { name: '급강하',     acts: [{ t: 'atk', v: 8 }] },
     ]},
-    skeleton: { name: '해골 병사', sprite: '💀', hp: 36, tag: '두 번째 몬스터', cls: '', moves: [
+    skeleton: { name: '해골 병사', sprite: '💀', hp: 28, tag: '두 번째 몬스터', cls: '', moves: [
       { name: '방패 들기',   acts: [{ t: 'block', v: 8 }, { t: 'atk', v: 7 }] },
       { name: '뼈 저주',     acts: [{ t: 'weak', v: 2 }, { t: 'atk', v: 7 }] },
       { name: '내려찍기',   acts: [{ t: 'atk', v: 12 }] },
     ]},
-    golem: { name: '저주받은 골렘', sprite: '🗿', hp: 60, tag: '정예 몬스터', cls: 'elite', moves: [
+    golem: { name: '저주받은 골렘', sprite: '🗿', hp: 46, tag: '정예 몬스터', cls: 'elite', moves: [
       { name: '바위 껍질',   acts: [{ t: 'block', v: 12 }, { t: 'vuln', v: 2 }] },
       { name: '주먹질',     acts: [{ t: 'atk', v: 10 }] },
       { name: '대지 분쇄',   acts: [{ t: 'atk', v: 16 }] },
       { name: '룬 충전',     acts: [{ t: 'str', v: 2 }, { t: 'atk', v: 6, n: 2 }] },
     ]},
     // 숨은 설정: 원래 던전의 수호자였으나 저주로 타락했다 (이름·외형에만 반영)
-    boss: { name: '타락한 수호자', sprite: '🛡️', hp: 95, tag: '최종 보스', cls: 'boss', moves: [
+    boss: { name: '타락한 수호자', sprite: '🛡️', hp: 75, tag: '최종 보스', cls: 'boss', moves: [
       { name: '저주받은 검',  acts: [{ t: 'atk', v: 12 }] },
       { name: '부패의 숨결',  acts: [{ t: 'block', v: 10 }, { t: 'poison', v: 4 }] },
       { name: '삼연격',       acts: [{ t: 'atk', v: 6, n: 3 }] },
@@ -854,17 +854,15 @@ const Core = (() => {
     ]},
   };
 
-  // 흥미 곡선: 전투 5번(매번 보상) + 모닥불 2번 → 보스
+  // 흥미 곡선: 전투 4번(매번 보상) + 모닥불 1번 → 보스. 한 판 3~5분
+  // (흡혈 박쥐 떼·해골 기사는 데이터와 3D 모델만 남겨 둠)
   const STAGES = [
-    { label: '훅',   kind: 'battle', enemy: 'bat',        reward: true,  room: '박쥐 굴',     title: '첫 번째 전투' },
-    { label: '상승', kind: 'battle', enemy: 'skeleton',   reward: true,  room: '해골 회랑',   title: '두 번째 전투' },
-    { label: '상승', kind: 'battle', enemy: 'vampbat',    reward: true,  room: '피의 동굴',   title: '세 번째 전투' },
-    { label: '휴식', kind: 'rest',                                       room: '모닥불',      title: '모닥불' },
-    { label: '상승', kind: 'battle', enemy: 'skelknight', reward: true,  room: '기사의 묘',   title: '네 번째 전투' },
-    { label: '정예', kind: 'battle', enemy: 'golem',      reward: true,  room: '골렘의 방',   title: '정예 전투' },
-    { label: '휴식', kind: 'rest',                                       room: '마지막 모닥불', title: '모닥불' },
-    { label: '절정', kind: 'battle', enemy: 'boss',       reward: false, room: '수호자의 방', title: '최종 보스' },
-    { label: '결말', kind: 'result',                                     room: '출구',        title: '결말' },
+    { label: '훅',   kind: 'battle', enemy: 'bat',      reward: true,  room: '박쥐 굴',     title: '첫 번째 전투' },
+    { label: '상승', kind: 'battle', enemy: 'skeleton', reward: true,  room: '해골 회랑',   title: '두 번째 전투' },
+    { label: '정예', kind: 'battle', enemy: 'golem',    reward: true,  room: '골렘의 방',   title: '정예 전투' },
+    { label: '휴식', kind: 'rest',                                     room: '모닥불',      title: '모닥불' },
+    { label: '절정', kind: 'battle', enemy: 'boss',     reward: false, room: '수호자의 방', title: '최종 보스' },
+    { label: '결말', kind: 'result',                                   room: '출구',        title: '결말' },
   ];
 
   /* ---------- 유틸 ---------- */
@@ -1564,10 +1562,11 @@ function showScreen(id) {
   $('game').classList.toggle('in-battle', id === 'battle');   // 전투 중엔 상단 바가 무대 위에 겹친다
 }
 function log(msg) { $('log').innerHTML = msg; }
+const BANNER_SPEED = 0.7;   // 한 판을 3~5분에 맞추려고 배너 노출을 줄임
 async function banner(b1, b2, b3, ms = 1100) {
   $('banner-1').textContent = b1; $('banner-2').textContent = b2; $('banner-3').textContent = b3 || '';
   $('banner').classList.remove('hidden');
-  await wait(ms);
+  await wait(ms * BANNER_SPEED);
   $('banner').classList.add('hidden');
 }
 
