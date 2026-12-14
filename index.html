@@ -77,7 +77,7 @@
   #game.in-battle .arena { padding-top: 68px; }
   .brand { display: flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 16px; font-weight: 600; white-space: nowrap; }
   .brand .ic { color: var(--accent); width: 18px; height: 18px; }
-  .depth { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .depth { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; list-style: none; min-width: 0; overflow: hidden; }
   .depth li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .depth li + li::before { content: ''; width: 12px; height: 1px; background: var(--line-strong); margin: 0 4px 0 6px; }
   .depth .node { width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--muted); }
@@ -427,6 +427,11 @@
     font-size: 12px; font-weight: 500; border-radius: 6px; padding: 0 6px; height: 20px; line-height: 18px; font-variant-numeric: tabular-nums;
   }
 
+  /* 터치 기기: 탭한 뒤 hover 확대가 남지 않게 */
+  @media (hover: none) {
+    #hand .card:hover { z-index: auto; rotate: var(--rot, 0deg); translate: 0 var(--dy, 0px); scale: 1; }
+    .card:hover:not(.disabled):not(.static), .rest-option:hover { transform: none; }
+  }
   @media (max-width: 760px) {
     .depth .room { display: none; }
     .start { grid-template-columns: 1fr; padding: 40px 24px; }
@@ -435,6 +440,12 @@
   }
   @media (max-width: 600px) {
     #topbar { padding: 0 16px; }
+    /* 좁은 화면: 지금 층만 이름을 보이고 나머지는 점으로 줄여 소리 버튼·타이머가 밀려나지 않게 */
+    #topbar { gap: 10px; }
+    .top-right { flex: none; }
+    .depth li { font-size: 0; gap: 0; }
+    .depth li.now { font-size: 12px; gap: 6px; }
+    .depth li + li::before { width: 6px; margin: 0 3px; }
     .brand span { display: none; }
     #battle { --hand-h: 200px; }
     .arena { gap: 8px; padding: 10px 10px calc(var(--hand-h) + 116px); }
@@ -2378,9 +2389,6 @@ Sound.music('title');   // 첫 입력 뒤에 시작 화면 음악이 흐른다
 renderStages();
 ['slash', { id: 'defend', lv: 2 }, 'thunder'].forEach(c => $('start-preview').appendChild(cardEl(c, { static: true })));
 </script>
-<script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-</script>
 <script type="module">
 /* =========================================================
    3D 전투 무대 (Three.js)
@@ -2388,7 +2396,7 @@ renderStages();
    - 게임 스크립트는 window.Stage3D 를 통해 동작·효과를 요청한다
    - 모델은 전투 칸(#knight-wrap, #enemy-body) 위치에 맞춰 선다
    ========================================================= */
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 const arena = document.getElementById('arena');
 const canvas = document.getElementById('arena-3d');
